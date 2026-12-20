@@ -196,7 +196,7 @@ function openRoundList(rid) {
   const rb = S.books.filter((b) => b.round_id === rid);
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
     <div class="db"><span class="lbl">Em deliberação · ${MESES[r.month - 1]} ${r.year}</span>
-    <h2 style="margin:0;font:700 24px Georgia,serif">Livros a votos</h2>
+    <h2 style="margin:0;font:700 24px "Source Serif 4",Georgia,serif">Livros a votos</h2>
     ${r.proposed_by ? `<div class="muted">Proposta de ${esc(r.proposed_by)}</div>` : ""}
     ${r.closes_at ? `<div>${isClosed(r) ? `As urnas fecharam a ${fmtDeadline(r.closes_at)}.` : `As urnas fecham a ${fmtDeadline(r.closes_at)} · <b data-cd="${esc(r.closes_at)}">${remaining(r.closes_at)}</b>`}</div>` : ""}
     ${rb.length ? `<ol class="cands">${rb.map((b) => `<li><b>${esc(b.title)}</b> <span class="muted">· ${esc(b.author)}</span> <a href="${esc(goodreadsLink(b))}" target="_blank" rel="noopener" class="muted">Goodreads ↗</a></li>`).join("")}</ol>` : `<p class="muted">Ainda não há livros nesta votação.</p>`}
@@ -509,7 +509,7 @@ function editBook(id) {
   const b = id ? S.books.find((x) => x.id === id) : { year: new Date().getFullYear(), month: new Date().getMonth() + 1, status: "lido" };
   const f = (k, label, type = "text", extra = "") => `<label>${label}<input id="e_${k}" type="${type}" value="${esc(b[k] ?? "")}" ${extra}></label>`;
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
-    <div class="db"><h2 style="margin:6px 0 0;font:700 22px Georgia,serif">${id ? "Editar livro" : "Novo livro"}</h2>
+    <div class="db"><h2 style="margin:6px 0 0;font:700 22px "Source Serif 4",Georgia,serif">${id ? "Editar livro" : "Novo livro"}</h2>
     <form class="form" id="editForm">
       ${f("title", "Título", "text", "required")}${f("author", "Autor")}${f("original_title", "Título original")}
       <div class="two">
@@ -554,7 +554,7 @@ function scoreBook(id) {
   const b = S.books.find((x) => x.id === id);
   const cur = (who) => scoresOf(id).find((s) => s.member === who)?.score ?? "";
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
-    <div class="db"><h2 style="margin:6px 0 0;font:700 22px Georgia,serif">Pontuar ${esc(b.title)}</h2>
+    <div class="db"><h2 style="margin:6px 0 0;font:700 22px "Source Serif 4",Georgia,serif">Pontuar ${esc(b.title)}</h2>
     <form class="form" id="scoreForm"><div class="two">
       <label>Sócia<select id="s_who" required><option value="">Escolhe</option>${S.members.map((m) => `<option ${m.name === me ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>
       <label>Pontuação (0 a 5)<input id="s_val" type="number" min="0" max="5" step="0.1" value="${esc(cur(me))}"></label>
@@ -584,7 +584,7 @@ async function tryCode(c) {
 $("#lockBtn").onclick = () => {
   if (codeOk) {
     dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button><div class="db">
-      <h2 style="margin:6px 0 0;font:700 22px Georgia,serif">Modo de edição</h2>
+      <h2 style="margin:6px 0 0;font:700 22px "Source Serif 4",Georgia,serif">Modo de edição</h2>
       <p>Podes editar qualquer livro abrindo-o, juntar um livro novo ou sair do modo de edição neste aparelho.</p>
       <div class="btns"><button class="btn pri" type="button" id="newBook">Juntar livro</button><button class="btn" type="button" id="logout">Sair</button></div></div>`;
     dlg.showModal();
@@ -593,7 +593,7 @@ $("#lockBtn").onclick = () => {
     return;
   }
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button><div class="db">
-    <h2 style="margin:6px 0 0;font:700 22px Georgia,serif">Código do clube</h2>
+    <h2 style="margin:6px 0 0;font:700 22px "Source Serif 4",Georgia,serif">Código do clube</h2>
     <p class="muted">Com o código podes editar livros, pontuar e votar nas reuniões.</p>
     <form class="form" id="lockForm"><label>Código<input id="l_code" type="password" autocomplete="current-password" required></label>
     <div class="btns"><button class="btn pri">Entrar</button></div></form></div>`;
