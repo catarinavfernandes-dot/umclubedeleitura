@@ -165,14 +165,14 @@ function vLidos() {
   let h = `<div class="stats">
     <div class="stat"><b>${lidos.length}</b><span>livros lidos</span></div>
     <div class="stat"><b>${S.books.filter((b) => b.status === "nomeado").length}</b><span>livros nomeados que não ganharam</span></div>
-    ${best ? `<div class="stat"><b>★ ${num(best[1].v)}</b><span>melhor nota do clube: ${esc(best[0].title)}</span></div>` : ""}
+    ${best ? `<div class="stat" title="Só ${scored.length} dos ${lidos.length} livros lidos têm nota do clube registada."><b>★ ${num(best[1].v)}</b><span>melhor nota do clube: ${esc(best[0].title)}</span><span class="note">entre os ${scored.length} livros com nota registada (de ${lidos.length} lidos)</span></div>` : ""}
   </div>`;
   if (!lidos.length) h += `<p class="empty">Ainda não há livros.</p>`;
   for (const y of years) {
     const ys = lidos.filter((b) => b.year === y);
     const sc = ys.map(clubScore).filter(Boolean);
     const avg = sc.length ? sc.reduce((a, s) => a + s.v, 0) / sc.length : null;
-    h += `<h2 class="year">${y} <small>${ys.length} livros${avg ? ` · média do clube ★ ${num(avg)}` : ""}</small></h2><div class="grid">`;
+    h += `<h2 class="year">${y} <small>${ys.length} livros${avg ? ` · média do clube ★ ${num(avg)}${sc.length < ys.length ? ` (${sc.length} com nota)` : ""}` : ""}</small></h2><div class="grid">`;
     for (const b of ys) h += cardHTML(b);
     h += `</div>`;
     const livres = S.books.filter((b) => b.year === y && b.status === "livre");
