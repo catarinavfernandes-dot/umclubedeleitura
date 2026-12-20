@@ -220,6 +220,9 @@ function render() {
   if (keep && document.getElementById(keep) && keep.startsWith("f_")) document.getElementById(keep).focus();
 }
 
+let popOpen = "";
+document.addEventListener("click", () => { if (popOpen) { popOpen = ""; document.querySelectorAll(".pop").forEach((p) => { p.hidden = true; }); document.querySelectorAll("[data-pop]").forEach((b) => b.setAttribute("aria-expanded", "false")); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && popOpen) document.body.click(); });
 let fL = { q: "", ano: "", prop: "", nota: "", ord: "data", vista: localStorage.getItem("clube_vista") || "galeria" };
 function vLidos() {
   const todos = S.books.filter((b) => b.status === "lido").sort(ord);
@@ -241,6 +244,7 @@ function vLidos() {
   const filtered = fL.q || fL.ano || fL.prop || fL.nota;
   const grouped = fL.ord === "data";
   const fut = grouped && !filtered ? upcoming() : [];
+  const nAct = [fL.ano, fL.prop, fL.nota].filter(Boolean).length + (fL.ord !== "data" ? 1 : 0);
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`;
   let h = `<div class="stats">
     <div class="stat"><b>${todos.length}</b><span>livros lidos</span></div>
@@ -249,11 +253,23 @@ function vLidos() {
   </div>
   <div class="tools">
     <input type="search" id="f_lq" placeholder="Procurar título, autor, género ou quem propôs" value="${esc(fL.q)}" aria-label="Procurar">
-    <select id="f_lano" aria-label="Ano">${opt("", "Todos os anos", fL.ano)}${anos.map((a) => opt(a, a, fL.ano)).join("")}</select>
-    <select id="f_lprop" aria-label="Proposta de">${opt("", "Todas as propostas", fL.prop)}${props.map((p) => opt(p, p, fL.prop)).join("")}</select>
-    <select id="f_lnota" aria-label="Nota do clube">${opt("", "Com e sem nota", fL.nota)}${opt("com", "Com nota do clube", fL.nota)}${opt("sem", "Sem nota do clube", fL.nota)}</select>
-    <select id="f_lord" aria-label="Ordenar">${[["data", "Mais recentes"], ["clube", "Nota do clube"], ["goodreads", "Nota Goodreads"], ["votos", "Mais votados"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fL.ord)).join("")}</select>
-    <span class="viewtg" role="group" aria-label="Vista"><button type="button" data-vista="galeria" class="${fL.vista === "galeria" ? "on" : ""}" aria-pressed="${fL.vista === "galeria"}">Galeria</button><button type="button" data-vista="lista" class="${fL.vista === "lista" ? "on" : ""}" aria-pressed="${fL.vista === "lista"}">Lista</button></span>${grouped ? `<button type="button" class="alltg" id="allYears"></button>` : ""}
+    <div class="pop-wrap">
+      <button type="button" class="popbtn${nAct ? " act" : ""}" data-pop="filtros" aria-expanded="${popOpen === "filtros"}">Filtrar${nAct ? ` <span class="badge">${nAct}</span>` : ""}</button>
+      <div class="pop" id="pop_filtros" ${popOpen === "filtros" ? "" : "hidden"}>
+        <label>Ano<select id="f_lano">${opt("", "Todos os anos", fL.ano)}${anos.map((a) => opt(a, a, fL.ano)).join("")}</select></label>
+        <label>Proposta de<select id="f_lprop">${opt("", "Todas as propostas", fL.prop)}${props.map((p) => opt(p, p, fL.prop)).join("")}</select></label>
+        <label>Nota do clube<select id="f_lnota">${opt("", "Com e sem nota", fL.nota)}${opt("com", "Com nota do clube", fL.nota)}${opt("sem", "Sem nota do clube", fL.nota)}</select></label>
+        <label>Ordenar por<select id="f_lord">${[["data", "Mais recentes"], ["clube", "Nota do clube"], ["goodreads", "Nota Goodreads"], ["votos", "Mais votados"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fL.ord)).join("")}</select></label>
+        ${nAct ? `<button type="button" class="linkbtn" id="f_clear">Limpar filtros</button>` : ""}
+      </div>
+    </div>
+    <div class="pop-wrap">
+      <button type="button" class="popbtn" data-pop="vista" aria-expanded="${popOpen === "vista"}">Vista</button>
+      <div class="pop right" id="pop_vista" ${popOpen === "vista" ? "" : "hidden"}>
+        <span class="viewtg" role="group" aria-label="Vista"><button type="button" data-vista="galeria" class="${fL.vista === "galeria" ? "on" : ""}" aria-pressed="${fL.vista === "galeria"}">Galeria</button><button type="button" data-vista="lista" class="${fL.vista === "lista" ? "on" : ""}" aria-pressed="${fL.vista === "lista"}">Lista</button></span>
+        ${grouped ? `<button type="button" class="alltg" id="allYears"></button>` : ""}
+      </div>
+    </div>
   </div>
   ${filtered ? `<p class="muted">${lidos.length} de ${todos.length} livros.</p>` : ""}`;
   const block = (bs, fs = []) => fL.vista === "lista"
@@ -284,6 +300,9 @@ function vLidos() {
   $("#f_lnota").onchange = (e) => { fL.nota = e.target.value; vLidos(); };
   $("#f_lord").onchange = (e) => { fL.ord = e.target.value; vLidos(); };
   view.querySelectorAll("[data-vista]").forEach((bt) => bt.onclick = () => { fL.vista = bt.dataset.vista; localStorage.setItem("clube_vista", fL.vista); vLidos(); });
+  view.querySelectorAll("[data-pop]").forEach((bt) => bt.onclick = (e) => { e.stopPropagation(); popOpen = popOpen === bt.dataset.pop ? "" : bt.dataset.pop; view.querySelectorAll(".pop").forEach((p) => { p.hidden = p.id !== "pop_" + popOpen; }); view.querySelectorAll("[data-pop]").forEach((b) => b.setAttribute("aria-expanded", b.dataset.pop === popOpen)); });
+  view.querySelectorAll(".pop").forEach((p) => p.onclick = (e) => e.stopPropagation());
+  const clr = $("#f_clear"); if (clr) clr.onclick = () => { fL.ano = ""; fL.prop = ""; fL.nota = ""; fL.ord = "data"; vLidos(); };
   view.querySelectorAll("[data-cover]").forEach((el) => io.observe(el));
   const yrs = [...view.querySelectorAll("details.yr")];
   const allBt = $("#allYears");
