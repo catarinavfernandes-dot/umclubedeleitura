@@ -1,4 +1,4 @@
-// Clube de Leitura: site estático (GitHub Pages) com dados no Supabase.
+// Um Clube de Leitura: site estático (GitHub Pages) com dados no Supabase.
 const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const CORES = [["#1a4a8c","#0b2a55"],["#e0443a","#9c1f1b"],["#4a86d6","#24579e"],["#f29a2e","#c2620f"],["#2c3e66","#141e36"],["#7d2a3c","#46121f"]];
 const cfg = window.CLUBE_CONFIG || {};
@@ -12,7 +12,7 @@ const safeUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u)) ? u : n
 const S = { books: [], scores: [], members: [], rounds: [], votes: [] };
 let db = null;
 let code = localStorage.getItem("clube_code") || "";
-let codeOk = false;
+let codeOk = false, isAdmin = false;
 
 async function initBackend() {
   if (cfg.supabaseUrl && cfg.supabaseKey) {
@@ -52,6 +52,13 @@ async function rpc(fn, args) {
   return data;
 }
 
+// null = a base de dados ainda não tem códigos separados (antes da Migration 02)
+async function checkAdmin(c) {
+  if (!db) return false;
+  const { data, error } = await db.rpc("check_admin", { code: c });
+  if (error) return null;
+  return !!data;
+}
 async function checkCode(c) {
   if (!db) return false;
   const { data } = await db.rpc("check_code", { code: c });
@@ -420,14 +427,18 @@ function vReuniao() {
   const open = S.rounds.filter((r) => r.status === "aberta").sort((a, b) => b.id - a.id)[0];
   let h = "";
   if (!db) {
-    view.innerHTML = `<div class="panel"><h2>Reunião</h2><p class="muted">A votação ao vivo fica disponível assim que a base de dados estiver ligada.</p></div>`;
+    view.innerHTML = `<div class="panel"><h2>Encontro</h2><p class="muted">A votação ao vivo fica disponível assim que a base de dados estiver ligada.</p></div>`;
     return;
   }
   if (!codeOk) {
-    view.innerHTML = `<div class="panel"><h2>Reunião</h2><p class="muted">Para votar ou abrir uma votação, escreve o código do clube.</p>
+    view.innerHTML = `<div class="panel"><h2>Encontro</h2><p class="muted">Para votar, escreve o código do clube.</p>
       <form class="form" id="codeForm" style="max-width:360px"><label>Código do clube<input id="f_code" type="password" autocomplete="current-password" required></label>
       <div class="btns"><button class="btn pri">Entrar</button></div></form></div>`;
     $("#codeForm").onsubmit = async (e) => { e.preventDefault(); await tryCode($("#f_code").value); };
+    return;
+  }
+  if (!open && !isAdmin) {
+    view.innerHTML = `<div class="panel"><h2>Encontro</h2><p class="muted">Ainda não há nenhuma votação aberta. Quando a administração abrir a do próximo mês, aparece aqui.</p></div>`;
     return;
   }
   if (!open) {
@@ -441,13 +452,14 @@ function vReuniao() {
         <label>Votos por pessoa<input id="f_v" type="number" value="1" min="1" max="5"></label>
         <label>As urnas fecham (opcional)<input id="f_c" type="datetime-local"></label>
       </div><div class="btns"><button class="btn pri">Abrir votação</button></div></form>${membersList()}</div>`;
-    if (closed) h += `<div class="panel"><h2>Última votação</h2><p class="muted">${MESES[closed.month - 1]} ${closed.year}, já fechada. <button class="btn" type="button" id="reopen" style="padding:4px 10px;font-size:13px">Reabrir</button></p>${barsHTML(S.books.filter((b) => b.round_id === closed.id).map((b) => ({ ...b, n: b.votes || 0 })).sort((a, b) => b.n - a.n), S.books.filter((b) => b.round_id === closed.id && b.status === "lido").map((b) => b.id))}</div>`;
+    if (closed) h += `<div class="panel"><h2>Última votação</h2><p class="muted">${MESES[closed.month - 1]} ${closed.year}, já fechada. <button class="btn" type="button" id="reopen" style="padding:4px 10px;font-size:13px">Reabrir</button> <button class="btn dng" type="button" id="delClosed" style="padding:4px 10px;font-size:13px">Apagar</button></p>${barsHTML(S.books.filter((b) => b.round_id === closed.id).map((b) => ({ ...b, n: b.votes || 0 })).sort((a, b) => b.n - a.n), S.books.filter((b) => b.round_id === closed.id && b.status === "lido").map((b) => b.id))}</div>`;
     view.innerHTML = h;
     $("#newRound").onsubmit = async (e) => {
       e.preventDefault();
       await act(() => rpc("open_round", { y: Number($("#f_y").value), m: Number($("#f_m").value), who: $("#f_p").value.trim(), per_person: Number($("#f_v").value), ...($("#f_c").value ? { closes: fromLocalInput($("#f_c").value) } : {}) }), "Votação aberta");
     };
     if (closed) $("#reopen").onclick = () => act(() => rpc("reopen_round", { rid: closed.id }), "Votação reaberta");
+    if (closed) $("#delClosed").onclick = () => delRound(closed);
     return;
   }
   const rb = S.books.filter((b) => b.round_id === open.id);
@@ -461,8 +473,8 @@ function vReuniao() {
   h += `<div class="panel"><h2>Votação de ${MESES[open.month - 1]} ${open.year}</h2>
     <p class="muted">${open.proposed_by ? "Proposta de " + esc(open.proposed_by) + " · " : ""}${open.votes_per_person} voto${open.votes_per_person > 1 ? "s" : ""} por pessoa · ${rb.length} livros</p>
     <p>${open.closes_at ? (isClosed(open) ? `As urnas fecharam a ${fmtDeadline(open.closes_at)}.` : `As urnas fecham a ${fmtDeadline(open.closes_at)} · <b data-cd="${esc(open.closes_at)}">${remaining(open.closes_at)}</b>`) : `<span class="muted">Sem hora de fecho definida.</span>`}</p>
-    <form class="form" id="deadlineForm" style="margin-bottom:14px"><div class="two"><label>Mudar hora de fecho<input id="f_c2" type="datetime-local" value="${toLocalInput(open.closes_at)}"></label></div>
-    <div class="btns"><button class="btn">Guardar hora</button></div></form>
+    ${isAdmin ? `<form class="form" id="deadlineForm" style="margin-bottom:14px"><div class="two"><label>Mudar hora de fecho<input id="f_c2" type="datetime-local" value="${toLocalInput(open.closes_at)}"></label></div>
+    <div class="btns"><button class="btn">Guardar hora</button></div></form>` : ""}
     <form class="form" id="addBook"><div class="two">
       <label>Título<input id="f_t" required placeholder="Título do livro"></label>
       <label>Autor<input id="f_a" placeholder="Autor"></label>
@@ -473,11 +485,12 @@ function vReuniao() {
     <div class="btns"><button class="btn pri" ${rb.length && !isClosed(open) ? "" : "disabled"}>${mine.length ? "Mudar o meu voto" : "Votar"}</button>${isClosed(open) ? `<span class="muted" style="align-self:center">As urnas já fecharam.</span>` : ""}</div></form>
     <p class="who">${voters.length ? `Já votaram (${voters.length}): ${voters.map(esc).join(", ")}` : "Ainda ninguém votou."}</p></div>`;
   h += `<div class="panel"><h2>Resultados ao vivo</h2>${tally.length ? barsHTML(tally, leaders.length === 1 ? [leaders[0].id] : []) : `<p class="muted">Sem livros.</p>`}
-    <form class="form" id="closeForm" style="margin-top:16px"><label style="max-width:420px">Livro escolhido<select id="f_w">${tally.map((b) => `<option value="${b.id}" ${leaders[0]?.id === b.id ? "selected" : ""}>${esc(b.title)} (${b.n})</option>`).join("")}</select></label>
+    ${isAdmin ? `<form class="form" id="closeForm" style="margin-top:16px"><label style="max-width:420px">Livro escolhido<select id="f_w">${tally.map((b) => `<option value="${b.id}" ${leaders[0]?.id === b.id ? "selected" : ""}>${esc(b.title)} (${b.n})</option>`).join("")}</select></label>
     ${leaders.length > 1 ? `<p class="muted">Há um empate. Escolham o livro antes de fechar.</p>` : ""}
-    <div class="btns"><button class="btn pri" ${rb.length ? "" : "disabled"}>Fechar votação e guardar</button></div></form></div>`;
+    <div class="btns"><button class="btn pri" ${rb.length ? "" : "disabled"}>Fechar votação e guardar</button><button class="btn dng" type="button" id="delOpen">Apagar esta votação</button></div></form>` : ""}</div>`;
   view.innerHTML = h + membersList();
-  $("#deadlineForm").onsubmit = async (e) => {
+  if (isAdmin) $("#delOpen").onclick = () => delRound(open);
+  if (isAdmin) $("#deadlineForm").onsubmit = async (e) => {
     e.preventDefault();
     await act(() => rpc("set_round_deadline", { rid: open.id, closes: fromLocalInput($("#f_c2").value) }), "Hora de fecho guardada");
   };
@@ -500,13 +513,20 @@ function vReuniao() {
     if (!picks.size) return toast("Escolhe um livro");
     await act(() => rpc("cast_votes", { rid: open.id, who: me, picks: [...picks] }), "Voto registado");
   };
-  $("#closeForm").onsubmit = async (e) => {
+  if (isAdmin) $("#closeForm").onsubmit = async (e) => {
     e.preventDefault();
     const w = S.books.find((b) => b.id === Number($("#f_w").value));
     if (!w || !confirm(`Fechar a votação com "${w.title}" como livro de ${MESES[open.month - 1]}?`)) return;
     await act(() => rpc("close_round", { rid: open.id, winner: w.id }), "Votação fechada e guardada");
     picks = new Set();
   };
+}
+async function delRound(r) {
+  const n = S.books.filter((b) => b.round_id === r.id).length;
+  const won = S.books.find((b) => b.round_id === r.id && b.status === "lido");
+  if (!confirm(`Apagar a votação de ${MESES[r.month - 1]} ${r.year}? Apaga também os ${n} livro${n === 1 ? "" : "s"} e os votos desta votação${won ? `, incluindo "${won.title}" da lista de lidos` : ""}. Não dá para desfazer.`)) return;
+  await act(() => rpc("delete_round", { rid: r.id }), "Votação apagada");
+  picks = new Set();
 }
 const membersList = () => `<datalist id="membros">${S.members.map((m) => `<option>${esc(m.name)}</option>`).join("")}</datalist>`;
 
@@ -538,7 +558,7 @@ function openBook(id) {
       ${b.notes ? `<div><span class="lbl">Notas</span>${esc(b.notes)}</div>` : ""}
       ${list.length ? `<div><span class="lbl">Pontuações</span><div class="scores">${list.map((s) => `<div><span>${esc(s.member)}</span><b>${num(s.score)}</b></div>`).join("")}</div></div>` : ""}
       ${others.length ? `<div><span class="lbl">Nesse mês também foram nomeados</span>${others.map((o) => `<div><a href="#" data-open="${o.id}">${esc(o.title)}</a> <span class="muted">· ${esc(o.author)}${o.votes != null ? ` · ${o.votes} voto${o.votes === 1 ? "" : "s"}` : ""}${o.status === "lido" ? " · lido" : ""}</span></div>`).join("")}</div>` : ""}
-      ${codeOk ? `<div class="btns"><button class="btn pri" type="button" data-edit="${b.id}">Editar</button>${b.status !== "nomeado" ? `<button class="btn" type="button" data-score="${b.id}">Pontuar</button>` : ""}</div>`
+      ${codeOk && (isAdmin || b.status !== "nomeado") ? `<div class="btns">${isAdmin ? `<button class="btn pri" type="button" data-edit="${b.id}">Editar</button>` : ""}${b.status !== "nomeado" ? `<button class="btn ${isAdmin ? "" : "pri"}" type="button" data-score="${b.id}">Pontuar</button>` : ""}</div>`
                : db ? `<p class="muted">Para editar ou pontuar, toca no 🔒 e escreve o código do clube.</p>` : ""}
     </div>`;
   if (!dlg.open) dlg.showModal();
@@ -614,7 +634,8 @@ function scoreBook(id) {
 async function tryCode(c) {
   if (await checkCode(c)) {
     code = c; codeOk = true; localStorage.setItem("clube_code", c);
-    toast("Código certo. Já podes editar e votar.");
+    const adm = await checkAdmin(c); isAdmin = adm === null ? true : adm;
+    toast(isAdmin ? "Código de administração certo. Podes editar tudo." : "Código certo. Já podes votar e pontuar.");
     render();
     return true;
   }
@@ -624,17 +645,17 @@ async function tryCode(c) {
 $("#lockBtn").onclick = () => {
   if (codeOk) {
     dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button><div class="db">
-      <h2 style="margin:6px 0 0;font:700 22px "Source Serif 4",Georgia,serif">Modo de edição</h2>
-      <p>Podes editar qualquer livro abrindo-o, juntar um livro novo ou sair do modo de edição neste aparelho.</p>
-      <div class="btns"><button class="btn pri" type="button" id="newBook">Juntar livro</button><button class="btn" type="button" id="logout">Sair</button></div></div>`;
+      <h2 style="margin:6px 0 0;font:700 22px "Source Serif 4",Georgia,serif">${isAdmin ? "Administração" : "Sócia do clube"}</h2>
+      <p>${isAdmin ? "Podes editar qualquer livro abrindo-o, juntar um livro novo, abrir, fechar e apagar votações." : "Podes votar nos encontros, juntar livros a uma votação aberta e pontuar os livros lidos."}</p>
+      <div class="btns">${isAdmin ? `<button class="btn pri" type="button" id="newBook">Juntar livro</button>` : ""}<button class="btn" type="button" id="logout">Sair</button></div></div>`;
     dlg.showModal();
-    $("#newBook").onclick = () => editBook(null);
-    $("#logout").onclick = () => { code = ""; codeOk = false; localStorage.removeItem("clube_code"); dlg.close(); render(); };
+    if (isAdmin) $("#newBook").onclick = () => editBook(null);
+    $("#logout").onclick = () => { code = ""; codeOk = false; isAdmin = false; localStorage.removeItem("clube_code"); dlg.close(); render(); };
     return;
   }
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button><div class="db">
     <h2 style="margin:6px 0 0;font:700 22px "Source Serif 4",Georgia,serif">Código do clube</h2>
-    <p class="muted">Com o código podes editar livros, pontuar e votar nas reuniões.</p>
+    <p class="muted">Com o código do clube podes votar nos encontros e pontuar os livros.</p>
     <form class="form" id="lockForm"><label>Código<input id="l_code" type="password" autocomplete="current-password" required></label>
     <div class="btns"><button class="btn pri">Entrar</button></div></form></div>`;
   dlg.showModal();
@@ -687,7 +708,7 @@ window.addEventListener("hashchange", () => { if (dlg.open) dlg.close(); render(
   try {
     await initBackend();
     await loadAll();
-    if (code && db) codeOk = await checkCode(code);
+    if (code && db) { codeOk = await checkCode(code); if (codeOk) { const adm = await checkAdmin(code); isAdmin = adm === null ? true : adm; } }
     render();
     subscribe();
   } catch (e) {
@@ -695,3 +716,4 @@ window.addEventListener("hashchange", () => { if (dlg.open) dlg.close(); render(
     console.error(e);
   }
 })();
+$("#ano").textContent = new Date().getFullYear();

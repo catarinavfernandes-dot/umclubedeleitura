@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clube de Leitura</title>
+<title>Um Clube de Leitura</title>
 <meta name="description" content="Os livros que o clube leu, os que foram nomeados e as votações de cada mês.">
-<link rel="icon" href="favicon.png?v=10">
+<link rel="icon" href="favicon.png?v=11">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="top">
   <div class="wrap">
-    <img class="logo" src="logo.jpg" alt="Logótipo do clube: uma rapariga a ler um livro vermelho numa poltrona azul"><div><h1><a href="#/">Clube de Leitura</a></h1>
+    <img class="logo" src="logo.jpg" alt="Logótipo do clube: uma rapariga a ler um livro vermelho numa poltrona azul"><div><h1><a href="#/">Um Clube de Leitura</a></h1>
     <p class="sub" id="resumo">Os livros que lemos, os que ficaram pelo caminho e as votações de cada mês.</p></div>
   </div>
 </header>
@@ -23,7 +23,7 @@
     <a href="#/" data-v="lidos">Lidos</a>
     <a href="#/nomeados" data-v="nomeados">Nomeados</a>
     <a href="#/votacoes" data-v="votacoes">Votações</a>
-    <a href="#/reuniao" data-v="reuniao">Reunião <span class="live" id="liveDot" hidden></span></a>
+    <a href="#/reuniao" data-v="reuniao">Encontro <span class="live" id="liveDot" hidden></span></a>
     <button type="button" id="lockBtn" class="lock" aria-label="Código do clube">🔒</button>
   </nav>
 </div>
@@ -31,13 +31,13 @@
 <main class="wrap" id="view" aria-live="polite"><p class="muted">A carregar…</p></main>
 
 <footer class="wrap foot">
-  <p>Capas da Open Library e do Goodreads. As notas do Goodreads mudam com o tempo.</p>
+  <p>Um Clube de Leitura © <span id="ano"></span> · all rights reserved</p>
 </footer>
 
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div id="toast" role="status"></div>
 
-<script src="config.js?v=10"></script>
-<script type="module" src="app.js?v=10"></script>
+<script src="config.js?v=11"></script>
+<script type="module" src="app.js?v=11"></script>
 </body>
 </html>
