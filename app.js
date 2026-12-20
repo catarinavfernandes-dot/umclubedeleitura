@@ -127,7 +127,7 @@ function paintCover(el, b) {
   if (!u || !el.isConnected) return;
   const img = new Image();
   img.alt = "Capa de " + b.title;
-  img.onload = () => { if (img.naturalWidth > 2) el.replaceChildren(...[...el.children].filter((c) => c.classList.contains("mo")), img); };
+  img.onload = () => { if (img.naturalWidth > 2) el.classList.add("has-img"), el.replaceChildren(...[...el.children].filter((c) => c.classList.contains("mo")), img); };
   img.src = u;
 }
 const io = new IntersectionObserver((ents) => {
