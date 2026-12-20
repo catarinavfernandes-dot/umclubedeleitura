@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--bg:#121212;--ink:#f2f0ec;--mut:#a3a09b;--card:#1c1c1c;--line:#2e2e2e;--acc:#ff5b4d;--acc2:#262626;--bar:#4a7cc4;--ok:#6fc3a8;--navy:#123a73;--sky:#4a86d6;--sun:#f29a2e;--head:#123a73;--headink:#fff;--headmut:#c9d6ec;--coverbg:#262626}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scrollbar-gutter:stable;overflow-y:scroll}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Serif 4",Georgia,serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 a{color:inherit}
