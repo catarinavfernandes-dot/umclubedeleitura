@@ -221,6 +221,12 @@ function render() {
 }
 
 let popOpen = "";
+const svg = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  filtro: svg('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>'),
+  lista: svg('<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'),
+  galeria: svg('<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'),
+};
 document.addEventListener("click", () => { if (popOpen) { popOpen = ""; document.querySelectorAll(".pop").forEach((p) => { p.hidden = true; }); document.querySelectorAll("[data-pop]").forEach((b) => b.setAttribute("aria-expanded", "false")); } });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && popOpen) document.body.click(); });
 let fL = { q: "", ano: "", prop: "", nota: "", ord: "data", vista: localStorage.getItem("clube_vista") || "galeria" };
@@ -254,22 +260,17 @@ function vLidos() {
   <div class="tools">
     <input type="search" id="f_lq" placeholder="Procurar título, autor, género ou quem propôs" value="${esc(fL.q)}" aria-label="Procurar">
     <div class="pop-wrap">
-      <button type="button" class="popbtn${nAct ? " act" : ""}" data-pop="filtros" aria-expanded="${popOpen === "filtros"}">Filtrar${nAct ? ` <span class="badge">${nAct}</span>` : ""}</button>
+      <button type="button" class="popbtn ico${nAct ? " act" : ""}" data-pop="filtros" aria-expanded="${popOpen === "filtros"}" aria-label="Filtrar e ordenar" title="Filtrar e ordenar">${ICO.filtro}${nAct ? `<span class="badge">${nAct}</span>` : ""}</button>
       <div class="pop" id="pop_filtros" ${popOpen === "filtros" ? "" : "hidden"}>
         <label>Ano<select id="f_lano">${opt("", "Todos os anos", fL.ano)}${anos.map((a) => opt(a, a, fL.ano)).join("")}</select></label>
         <label>Proposta de<select id="f_lprop">${opt("", "Todas as propostas", fL.prop)}${props.map((p) => opt(p, p, fL.prop)).join("")}</select></label>
         <label>Nota do clube<select id="f_lnota">${opt("", "Com e sem nota", fL.nota)}${opt("com", "Com nota do clube", fL.nota)}${opt("sem", "Sem nota do clube", fL.nota)}</select></label>
         <label>Ordenar por<select id="f_lord">${[["data", "Mais recentes"], ["clube", "Nota do clube"], ["goodreads", "Nota Goodreads"], ["votos", "Mais votados"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fL.ord)).join("")}</select></label>
+        ${grouped ? `<button type="button" class="alltg" id="allYears"></button>` : ""}
         ${nAct ? `<button type="button" class="linkbtn" id="f_clear">Limpar filtros</button>` : ""}
       </div>
     </div>
-    <div class="pop-wrap">
-      <button type="button" class="popbtn" data-pop="vista" aria-expanded="${popOpen === "vista"}">Vista</button>
-      <div class="pop right" id="pop_vista" ${popOpen === "vista" ? "" : "hidden"}>
-        <span class="viewtg" role="group" aria-label="Vista"><button type="button" data-vista="galeria" class="${fL.vista === "galeria" ? "on" : ""}" aria-pressed="${fL.vista === "galeria"}">Galeria</button><button type="button" data-vista="lista" class="${fL.vista === "lista" ? "on" : ""}" aria-pressed="${fL.vista === "lista"}">Lista</button></span>
-        ${grouped ? `<button type="button" class="alltg" id="allYears"></button>` : ""}
-      </div>
-    </div>
+    <button type="button" class="popbtn ico" id="vistaTg" aria-label="${fL.vista === "galeria" ? "Mudar para lista" : "Mudar para galeria"}" title="${fL.vista === "galeria" ? "Ver em lista" : "Ver em galeria"}">${fL.vista === "galeria" ? ICO.lista : ICO.galeria}</button>
   </div>
   ${filtered ? `<p class="muted">${lidos.length} de ${todos.length} livros.</p>` : ""}`;
   const block = (bs, fs = []) => fL.vista === "lista"
@@ -299,7 +300,7 @@ function vLidos() {
   $("#f_lprop").onchange = (e) => { fL.prop = e.target.value; vLidos(); };
   $("#f_lnota").onchange = (e) => { fL.nota = e.target.value; vLidos(); };
   $("#f_lord").onchange = (e) => { fL.ord = e.target.value; vLidos(); };
-  view.querySelectorAll("[data-vista]").forEach((bt) => bt.onclick = () => { fL.vista = bt.dataset.vista; localStorage.setItem("clube_vista", fL.vista); vLidos(); });
+  $("#vistaTg").onclick = () => { fL.vista = fL.vista === "galeria" ? "lista" : "galeria"; localStorage.setItem("clube_vista", fL.vista); vLidos(); };
   view.querySelectorAll("[data-pop]").forEach((bt) => bt.onclick = (e) => { e.stopPropagation(); popOpen = popOpen === bt.dataset.pop ? "" : bt.dataset.pop; view.querySelectorAll(".pop").forEach((p) => { p.hidden = p.id !== "pop_" + popOpen; }); view.querySelectorAll("[data-pop]").forEach((b) => b.setAttribute("aria-expanded", b.dataset.pop === popOpen)); });
   view.querySelectorAll(".pop").forEach((p) => p.onclick = (e) => e.stopPropagation());
   const clr = $("#f_clear"); if (clr) clr.onclick = () => { fL.ano = ""; fL.prop = ""; fL.nota = ""; fL.ord = "data"; vLidos(); };
@@ -518,7 +519,7 @@ function openBook(id) {
   const others = monthBooks(b.year, b.month).filter((x) => x.id !== b.id);
   const cv = coverFor(b);
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
-    <div class="dh">${cv ? `<img src="${esc(cv)}" alt="Capa de ${esc(b.title)}">` : ""}<div>
+    <div class="dh">${cv ? `<img src="${esc(cv)}" alt="Capa de ${esc(b.title)}" class="zoomable" title="Ver capa maior" tabindex="0">` : ""}<div>
       <span class="lbl">${b.status === "lido" ? "Lido" : b.status === "livre" ? "Escolha livre" : "Nomeado"} · ${MESES[b.month - 1]} ${b.year}</span>
       <h2>${esc(b.title)}</h2><div class="au" style="font-style:italic;color:var(--mut)">${esc(b.author)}</div>
       ${b.original_title && b.original_title !== b.title ? `<div class="muted" style="font-style:italic">${esc(b.original_title)}</div>` : ""}
@@ -662,7 +663,24 @@ document.addEventListener("click", (e) => {
   const mo = e.target.closest("[data-month]");
   if (mo) { const k = Number(mo.dataset.month); const bs = monthBooks(Math.floor(k / 100), k % 100); const w = bs.find((b) => b.status === "lido") || bs[0]; if (w) openBook(w.id); }
 });
-dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener("click", (e) => {
+  const z = dlg.querySelector(".zoom");
+  if (z) { e.stopPropagation(); z.remove(); return; }
+  if (e.target.matches("img.zoomable")) { openZoom(e.target); return; }
+  if (e.target === dlg) dlg.close();
+});
+dlg.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("img.zoomable")) { e.preventDefault(); openZoom(e.target); } });
+dlg.addEventListener("cancel", (e) => { const z = dlg.querySelector(".zoom"); if (z) { e.preventDefault(); z.remove(); } });
+function openZoom(img) {
+  const src = img.currentSrc.replace(/-M\.jpg$/, "-L.jpg");
+  const z = document.createElement("div");
+  z.className = "zoom";
+  z.innerHTML = `<button class="x zx" type="button" aria-label="Fechar capa">×</button><img alt="">`;
+  z.querySelector("img").src = src;
+  z.querySelector("img").alt = img.alt;
+  dlg.appendChild(z);
+  z.querySelector("button").focus();
+}
 window.addEventListener("hashchange", () => { if (dlg.open) dlg.close(); render(); window.scrollTo(0, 0); });
 
 (async () => {

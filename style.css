@@ -178,3 +178,12 @@ details.yr:not([open])>summary{margin-bottom:0}
 .pop select{width:100%}
 .pop .alltg{width:100%}
 .linkbtn{background:none;border:0;color:var(--acc);font:600 13px system-ui,sans-serif;cursor:pointer;text-align:left;padding:2px 0}
+.popbtn.ico{width:42px;padding:0;justify-content:center;position:relative}
+.popbtn.ico .badge{position:absolute;top:-6px;right:-6px}
+.popbtn.act{border-color:var(--acc);color:var(--acc)}
+img.zoomable{cursor:zoom-in}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:24px;cursor:zoom-out}
+.zoom img{max-width:min(92vw,560px);max-height:88vh;width:auto;height:auto;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.zoom .zx{position:fixed;top:14px;right:16px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:99px;width:40px;height:40px;font-size:24px;cursor:pointer}
+.pop-wrap{display:flex}
+.popbtn{height:auto;min-height:38px}
