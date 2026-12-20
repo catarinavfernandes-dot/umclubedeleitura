@@ -1,0 +1,28 @@
+# Mantém o projeto Supabase acordado: o plano gratuito pausa ao fim de 7 dias sem pedidos.
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"   # de 3 em 3 dias
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pedido à base de dados
+        run: |
+          URL=$(grep -oP 'supabaseUrl:\s*"\K[^"]+' config.js)
+          KEY=$(grep -oP 'supabaseKey:\s*"\K[^"]+' config.js)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "config.js ainda sem Supabase"; exit 0; fi
+          curl -fsS "$URL/rest/v1/members?select=name&limit=1" -H "apikey: $KEY" > /dev/null
+          echo "Supabase respondeu"
+      # O GitHub desliga tarefas agendadas em repositórios sem atividade há 60 dias; isto volta a ligá-la.
+      - name: Manter a tarefa ligada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
