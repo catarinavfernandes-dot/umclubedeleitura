@@ -1,3 +1,4 @@
+-- Nome: Migração 01 - prazo das votações e fichas dos livros
 -- Migração 1: hora de fecho das urnas e ficha completa de cada livro.
 -- Corre uma vez no SQL Editor do Supabase.
 
