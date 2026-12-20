@@ -1,6 +1,6 @@
 // Clube de Leitura: site estático (GitHub Pages) com dados no Supabase.
 const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-const CORES = [["#b23a48","#5c1a2b"],["#d98c1f","#7a3f0b"],["#2f6f5e","#123a30"],["#3a56b0","#1b2660"],["#7a2f6b","#3a1233"],["#4d5b6e","#1a2230"],["#c9654a","#6e2a1c"],["#6b5b2e","#2b2410"],["#3b7d8c","#123842"],["#9c2f3a","#3d1218"],["#1f3b73","#0a1330"],["#5b7f3a","#1f3010"]];
+const CORES = [["#1a4a8c","#0b2a55"],["#e0443a","#9c1f1b"],["#4a86d6","#24579e"],["#f29a2e","#c2620f"],["#2c3e66","#141e36"],["#7d2a3c","#46121f"]];
 const cfg = window.CLUBE_CONFIG || {};
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
