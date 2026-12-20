@@ -84,6 +84,9 @@ function timesNominated(b) {
   return S.books.filter((x) => norm(x.title) === k).length;
 }
 const wasRead = (b) => S.books.some((x) => x.status === "lido" && norm(x.title) === norm(b.title));
+const buyPT = (b) => safeUrl(b.buy_pt) || "https://www.bertrand.pt/pesquisa/" + encodeURIComponent(b.title + " " + (b.author || ""));
+const buyEN = (b) => safeUrl(b.buy_en) || "https://www.waterstones.com/books/search/term/" + encodeURIComponent((b.original_title || b.title) + " " + (b.author || ""));
+const shopName = (u, d) => /bertrand/.test(u) ? "Bertrand" : /wook/.test(u) ? "Wook" : /continente/.test(u) ? "Continente" : /fnac/.test(u) ? "Fnac" : /waterstones/.test(u) ? "Waterstones" : /amazon/.test(u) ? "Amazon" : d;
 const goodreadsLink = (b) => safeUrl(b.goodreads_url) || "https://www.goodreads.com/search?q=" + encodeURIComponent(b.title + " " + (b.author || ""));
 
 /* ---------------- capas (Open Library) ---------------- */
@@ -141,6 +144,66 @@ function coverHTML(b, label) {
     <div class="ph"><span class="a">${esc(b.author)}</span><span class="t">${esc(b.title.split(":")[0])}</span></div></div>`;
 }
 
+/* ---------------- prazos ---------------- */
+const pad = (n) => String(n).padStart(2, "0");
+function fmtDeadline(iso) {
+  const d = new Date(iso);
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} às ${pad(d.getHours())}h${pad(d.getMinutes())}`;
+}
+function remaining(iso) {
+  let t = Math.max(0, Math.floor((new Date(iso) - Date.now()) / 1000));
+  if (!t) return "urnas fechadas";
+  const d = Math.floor(t / 86400); t %= 86400;
+  const h = Math.floor(t / 3600); t %= 3600;
+  const m = Math.floor(t / 60), s = t % 60;
+  return "faltam " + (d ? d + "d " : "") + `${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+}
+const isClosed = (r) => r.closes_at && new Date(r.closes_at) <= Date.now();
+setInterval(() => document.querySelectorAll("[data-cd]").forEach((el) => { el.textContent = remaining(el.dataset.cd); }), 1000);
+const toLocalInput = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fromLocalInput = (v) => v ? new Date(v).toISOString() : null;
+
+/* próximos meses: votações abertas e o mês seguinte ainda sem livro */
+function upcoming() {
+  const out = S.rounds.filter((r) => r.status === "aberta").map((r) => ({ year: r.year, month: r.month, round: r }));
+  const keys = S.books.filter((b) => b.status !== "nomeado").map((b) => b.year * 12 + b.month - 1)
+    .concat(out.map((u) => u.year * 12 + u.month - 1));
+  if (keys.length && !out.length) {
+    const nk = Math.max(...keys) + 1, y = Math.floor(nk / 12), m = (nk % 12) + 1;
+    if (!out.some((u) => u.year === y && u.month === m)) out.push({ year: y, month: m, round: null });
+  }
+  return out.sort((a, b) => b.year - a.year || b.month - a.month);
+}
+function futureCardHTML(u) {
+  const label = MESES[u.month - 1];
+  if (!u.round) return `<a class="card future" href="#/reuniao">
+    <div class="cv fut"><span class="mo">${label}</span><div class="q">?</div></div>
+    <div class="cb"><h3>Por decidir</h3><div class="au">${label[0].toUpperCase() + label.slice(1)} de ${u.year}</div>
+    <div class="row"><span>Ainda sem livro. Toca para ir à votação.</span></div></div></a>`;
+  const r = u.round, n = S.books.filter((b) => b.round_id === r.id).length;
+  const status = r.closes_at
+    ? (isClosed(r) ? `<span>As urnas fecharam a ${fmtDeadline(r.closes_at)}. À espera do resultado.</span>`
+                   : `<span>As urnas fecham a ${fmtDeadline(r.closes_at)}</span><span class="cd" data-cd="${esc(r.closes_at)}">${remaining(r.closes_at)}</span>`)
+    : `<span>Votação a decorrer</span>`;
+  return `<button class="card future delib" type="button" data-round="${r.id}">
+    <div class="cv fut delib"><span class="mo">${label}</span><div class="q">🗳️</div></div>
+    <div class="cb"><span class="lbl">Em deliberação</span><h3>${n} livro${n === 1 ? "" : "s"} a votos</h3>
+    <div class="row col">${status}</div></div></button>`;
+}
+function openRoundList(rid) {
+  const r = S.rounds.find((x) => x.id === rid);
+  if (!r) return;
+  const rb = S.books.filter((b) => b.round_id === rid);
+  dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
+    <div class="db"><span class="lbl">Em deliberação · ${MESES[r.month - 1]} ${r.year}</span>
+    <h2 style="margin:0;font:700 24px Georgia,serif">Livros a votos</h2>
+    ${r.proposed_by ? `<div class="muted">Proposta de ${esc(r.proposed_by)}</div>` : ""}
+    ${r.closes_at ? `<div>${isClosed(r) ? `As urnas fecharam a ${fmtDeadline(r.closes_at)}.` : `As urnas fecham a ${fmtDeadline(r.closes_at)} · <b data-cd="${esc(r.closes_at)}">${remaining(r.closes_at)}</b>`}</div>` : ""}
+    ${rb.length ? `<ol class="cands">${rb.map((b) => `<li><b>${esc(b.title)}</b> <span class="muted">· ${esc(b.author)}</span> <a href="${esc(goodreadsLink(b))}" target="_blank" rel="noopener" class="muted">Goodreads ↗</a></li>`).join("")}</ol>` : `<p class="muted">Ainda não há livros nesta votação.</p>`}
+    <div class="btns"><a class="btn pri" href="#/reuniao" data-close style="text-decoration:none">Ir votar</a></div></div>`;
+  if (!dlg.open) dlg.showModal();
+}
+
 /* ---------------- vistas ---------------- */
 const view = $("#view");
 function route() { return (location.hash.replace(/^#\/?/, "").split("/")[0]) || "lidos"; }
@@ -157,31 +220,84 @@ function render() {
   if (keep && document.getElementById(keep) && keep.startsWith("f_")) document.getElementById(keep).focus();
 }
 
+let fL = { q: "", ano: "", prop: "", nota: "", ord: "data", vista: localStorage.getItem("clube_vista") || "galeria" };
 function vLidos() {
-  const lidos = S.books.filter((b) => b.status === "lido").sort(ord);
-  const scored = lidos.map((b) => [b, clubScore(b)]).filter((x) => x[1]);
-  const best = scored.sort((a, b) => b[1].v - a[1].v)[0];
-  const years = [...new Set(lidos.map((b) => b.year))];
+  const todos = S.books.filter((b) => b.status === "lido").sort(ord);
+  const scored = todos.map((b) => [b, clubScore(b)]).filter((x) => x[1]);
+  const best = [...scored].sort((a, b) => b[1].v - a[1].v)[0];
+  const anos = [...new Set(todos.map((b) => b.year))];
+  const props = [...new Set(todos.map((b) => b.proposed_by).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt"));
+  let lidos = todos;
+  if (fL.ano) lidos = lidos.filter((b) => b.year === Number(fL.ano));
+  if (fL.prop) lidos = lidos.filter((b) => b.proposed_by === fL.prop);
+  if (fL.nota === "com") lidos = lidos.filter((b) => clubScore(b));
+  if (fL.nota === "sem") lidos = lidos.filter((b) => !clubScore(b));
+  if (fL.q) { const q = norm(fL.q); lidos = lidos.filter((b) => norm([b.title, b.original_title, b.author, b.proposed_by, b.genre].join(" ")).includes(q)); }
+  const sv = (b) => clubScore(b)?.v ?? -1;
+  if (fL.ord === "clube") lidos = [...lidos].sort((a, b) => sv(b) - sv(a) || ord(a, b));
+  else if (fL.ord === "goodreads") lidos = [...lidos].sort((a, b) => (b.goodreads ?? -1) - (a.goodreads ?? -1) || ord(a, b));
+  else if (fL.ord === "votos") lidos = [...lidos].sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || ord(a, b));
+  else if (fL.ord === "titulo") lidos = [...lidos].sort((a, b) => a.title.localeCompare(b.title, "pt"));
+  const filtered = fL.q || fL.ano || fL.prop || fL.nota;
+  const grouped = fL.ord === "data";
+  const fut = grouped && !filtered ? upcoming() : [];
+  const opt = (v, t, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`;
   let h = `<div class="stats">
-    <div class="stat"><b>${lidos.length}</b><span>livros lidos</span></div>
+    <div class="stat"><b>${todos.length}</b><span>livros lidos</span></div>
     <div class="stat"><b>${S.books.filter((b) => b.status === "nomeado").length}</b><span>livros nomeados que não ganharam</span></div>
-    ${best ? `<div class="stat" title="Só ${scored.length} dos ${lidos.length} livros lidos têm nota do clube registada."><b>★ ${num(best[1].v)}</b><span>melhor nota do clube: ${esc(best[0].title)}</span><span class="note">entre os ${scored.length} livros com nota registada (de ${lidos.length} lidos)</span></div>` : ""}
-  </div>`;
-  if (!lidos.length) h += `<p class="empty">Ainda não há livros.</p>`;
-  for (const y of years) {
-    const ys = lidos.filter((b) => b.year === y);
-    const sc = ys.map(clubScore).filter(Boolean);
-    const avg = sc.length ? sc.reduce((a, s) => a + s.v, 0) / sc.length : null;
-    h += `<h2 class="year">${y} <small>${ys.length} livros${avg ? ` · média do clube ★ ${num(avg)}${sc.length < ys.length ? ` (${sc.length} com nota)` : ""}` : ""}</small></h2><div class="grid">`;
-    for (const b of ys) h += cardHTML(b);
-    h += `</div>`;
-    const livres = S.books.filter((b) => b.year === y && b.status === "livre");
-    if (livres.length) {
-      const m = livres[0].month;
-      h += `<p class="muted" style="margin-top:12px">Em ${MESES[m - 1]} de ${y} cada uma escolheu a sua leitura (${livres.length} livros). <a href="#/votacoes">Ver na lista de votações</a>.</p>`;
+    ${best ? `<div class="stat" title="Só ${scored.length} dos ${todos.length} livros lidos têm nota do clube registada."><b>★ ${num(best[1].v)}</b><span>melhor nota do clube: ${esc(best[0].title)}</span><span class="note">entre os ${scored.length} livros com nota registada (de ${todos.length} lidos)</span></div>` : ""}
+  </div>
+  <div class="tools">
+    <input type="search" id="f_lq" placeholder="Procurar título, autor, género ou quem propôs" value="${esc(fL.q)}" aria-label="Procurar">
+    <select id="f_lano" aria-label="Ano">${opt("", "Todos os anos", fL.ano)}${anos.map((a) => opt(a, a, fL.ano)).join("")}</select>
+    <select id="f_lprop" aria-label="Proposta de">${opt("", "Todas as propostas", fL.prop)}${props.map((p) => opt(p, p, fL.prop)).join("")}</select>
+    <select id="f_lnota" aria-label="Nota do clube">${opt("", "Com e sem nota", fL.nota)}${opt("com", "Com nota do clube", fL.nota)}${opt("sem", "Sem nota do clube", fL.nota)}</select>
+    <select id="f_lord" aria-label="Ordenar">${[["data", "Mais recentes"], ["clube", "Nota do clube"], ["goodreads", "Nota Goodreads"], ["votos", "Mais votados"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fL.ord)).join("")}</select>
+    <span class="viewtg" role="group" aria-label="Vista"><button type="button" data-vista="galeria" class="${fL.vista === "galeria" ? "on" : ""}" aria-pressed="${fL.vista === "galeria"}">Galeria</button><button type="button" data-vista="lista" class="${fL.vista === "lista" ? "on" : ""}" aria-pressed="${fL.vista === "lista"}">Lista</button></span>
+  </div>
+  ${filtered ? `<p class="muted">${lidos.length} de ${todos.length} livros.</p>` : ""}`;
+  const block = (bs, fs = []) => fL.vista === "lista"
+    ? `<div class="list">${fs.map(futureRowHTML).join("")}${bs.map(rowHTML).join("")}</div>`
+    : `<div class="grid">${fs.map(futureCardHTML).join("")}${bs.map(cardHTML).join("")}</div>`;
+  if (!lidos.length && !fut.length) h += `<p class="empty">Nenhum livro encontrado.</p>`;
+  else if (!grouped) h += `<div style="margin-top:16px">${block(lidos)}</div>`;
+  else {
+    const years = [...new Set(fut.map((u) => u.year).concat(lidos.map((b) => b.year)))].sort((a, b) => b - a);
+    for (const y of years) {
+      const ys = lidos.filter((b) => b.year === y);
+      const fy = fut.filter((u) => u.year === y);
+      const sc = ys.map(clubScore).filter(Boolean);
+      const avg = sc.length ? sc.reduce((a, s) => a + s.v, 0) / sc.length : null;
+      h += `<h2 class="year">${y} <small>${ys.length ? `${ys.length} livro${ys.length === 1 ? "" : "s"}` : "a decidir"}${avg ? ` · média do clube ★ ${num(avg)}${sc.length < ys.length ? ` (${sc.length} com nota)` : ""}` : ""}</small></h2>`;
+      h += block(ys, fy);
+      const livres = filtered ? [] : S.books.filter((b) => b.year === y && b.status === "livre");
+      if (livres.length) h += `<p class="muted" style="margin-top:12px">Em ${MESES[livres[0].month - 1]} de ${y} cada uma escolheu a sua leitura (${livres.length} livros). <a href="#/votacoes">Ver na lista de votações</a>.</p>`;
     }
   }
   view.innerHTML = h;
+  const keepFocus = () => { const i = $("#f_lq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+  $("#f_lq").oninput = (e) => { fL.q = e.target.value; vLidos(); keepFocus(); };
+  $("#f_lano").onchange = (e) => { fL.ano = e.target.value; vLidos(); };
+  $("#f_lprop").onchange = (e) => { fL.prop = e.target.value; vLidos(); };
+  $("#f_lnota").onchange = (e) => { fL.nota = e.target.value; vLidos(); };
+  $("#f_lord").onchange = (e) => { fL.ord = e.target.value; vLidos(); };
+  view.querySelectorAll("[data-vista]").forEach((bt) => bt.onclick = () => { fL.vista = bt.dataset.vista; localStorage.setItem("clube_vista", fL.vista); vLidos(); });
+  view.querySelectorAll("[data-cover]").forEach((el) => io.observe(el));
+}
+
+function rowHTML(b) {
+  const sc = clubScore(b);
+  return `<button class="li book" type="button" data-open="${b.id}">
+    <span class="mo2">${MESES[b.month - 1]} ${b.year}</span>
+    <span><b>${esc(b.title)}</b> <span class="au">· ${esc(b.author)}</span></span>
+    <span class="r">${sc ? `<span><b class="sc">★ ${num(sc.v)}</b> clube</span>` : `<span>—</span>`}${b.goodreads ? `<span><b class="sc">★ ${num(b.goodreads, 2)}</b> GR</span>` : ""}${b.votes ? `<span>${b.votes} voto${b.votes === 1 ? "" : "s"}</span>` : ""}</span>
+    <span class="meta">${b.genre ? `<span class="chip">${esc(b.genre)}</span>` : ""}${b.proposed_by ? `<span class="chip">proposta de ${esc(b.proposed_by)}</span>` : ""}</span></button>`;
+}
+function futureRowHTML(u) {
+  if (!u.round) return `<a class="li book" href="#/reuniao" style="text-decoration:none"><span class="mo2">${MESES[u.month - 1]} ${u.year}</span><span><b>Por decidir</b> <span class="au">· ainda sem livro</span></span><span class="r">ir à votação →</span></a>`;
+  const r = u.round, n = S.books.filter((b) => b.round_id === r.id).length;
+  return `<button class="li book" type="button" data-round="${r.id}"><span class="mo2">${MESES[u.month - 1]} ${u.year}</span><span><b>🗳️ Em deliberação</b> <span class="au">· ${n} livro${n === 1 ? "" : "s"} a votos</span></span>
+    <span class="r">${r.closes_at ? (isClosed(r) ? "urnas fechadas" : `<span class="cd" data-cd="${esc(r.closes_at)}">${remaining(r.closes_at)}</span>`) : "a decorrer"}</span></button>`;
 }
 
 function cardHTML(b) {
@@ -283,12 +399,13 @@ function vReuniao() {
         <label>Ano<input id="f_y" type="number" value="${nx.getFullYear()}" min="2020" max="2100"></label>
         <label>Proposta de<input id="f_p" list="membros" placeholder="Nome"></label>
         <label>Votos por pessoa<input id="f_v" type="number" value="1" min="1" max="5"></label>
+        <label>As urnas fecham (opcional)<input id="f_c" type="datetime-local"></label>
       </div><div class="btns"><button class="btn pri">Abrir votação</button></div></form>${membersList()}</div>`;
     if (closed) h += `<div class="panel"><h2>Última votação</h2><p class="muted">${MESES[closed.month - 1]} ${closed.year}, já fechada. <button class="btn" type="button" id="reopen" style="padding:4px 10px;font-size:13px">Reabrir</button></p>${barsHTML(S.books.filter((b) => b.round_id === closed.id).map((b) => ({ ...b, n: b.votes || 0 })).sort((a, b) => b.n - a.n), S.books.filter((b) => b.round_id === closed.id && b.status === "lido").map((b) => b.id))}</div>`;
     view.innerHTML = h;
     $("#newRound").onsubmit = async (e) => {
       e.preventDefault();
-      await act(() => rpc("open_round", { y: Number($("#f_y").value), m: Number($("#f_m").value), who: $("#f_p").value.trim(), per_person: Number($("#f_v").value) }), "Votação aberta");
+      await act(() => rpc("open_round", { y: Number($("#f_y").value), m: Number($("#f_m").value), who: $("#f_p").value.trim(), per_person: Number($("#f_v").value), ...($("#f_c").value ? { closes: fromLocalInput($("#f_c").value) } : {}) }), "Votação aberta");
     };
     if (closed) $("#reopen").onclick = () => act(() => rpc("reopen_round", { rid: closed.id }), "Votação reaberta");
     return;
@@ -303,6 +420,9 @@ function vReuniao() {
   const leaders = tally.filter((b) => b.n === top && top > 0);
   h += `<div class="panel"><h2>Votação de ${MESES[open.month - 1]} ${open.year}</h2>
     <p class="muted">${open.proposed_by ? "Proposta de " + esc(open.proposed_by) + " · " : ""}${open.votes_per_person} voto${open.votes_per_person > 1 ? "s" : ""} por pessoa · ${rb.length} livros</p>
+    <p>${open.closes_at ? (isClosed(open) ? `As urnas fecharam a ${fmtDeadline(open.closes_at)}.` : `As urnas fecham a ${fmtDeadline(open.closes_at)} · <b data-cd="${esc(open.closes_at)}">${remaining(open.closes_at)}</b>`) : `<span class="muted">Sem hora de fecho definida.</span>`}</p>
+    <form class="form" id="deadlineForm" style="margin-bottom:14px"><div class="two"><label>Mudar hora de fecho<input id="f_c2" type="datetime-local" value="${toLocalInput(open.closes_at)}"></label></div>
+    <div class="btns"><button class="btn">Guardar hora</button></div></form>
     <form class="form" id="addBook"><div class="two">
       <label>Título<input id="f_t" required placeholder="Título do livro"></label>
       <label>Autor<input id="f_a" placeholder="Autor"></label>
@@ -310,13 +430,17 @@ function vReuniao() {
   h += `<div class="panel"><h2>Votar</h2>
     <form class="form" id="voteForm"><label style="max-width:320px">O meu nome<select id="f_me" required><option value="">Escolhe o teu nome</option>${S.members.filter((m) => m.active).map((m) => `<option ${m.name === me ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>
     <div class="pick">${rb.length ? rb.map((b) => `<label class="opt ${picks.has(b.id) ? "sel" : ""}"><input type="${open.votes_per_person > 1 ? "checkbox" : "radio"}" name="pk" value="${b.id}" ${picks.has(b.id) ? "checked" : ""}><span><b>${esc(b.title)}</b><br><span class="au">${esc(b.author)}</span></span></label>`).join("") : `<p class="muted">Ainda não há livros nesta votação.</p>`}</div>
-    <div class="btns"><button class="btn pri" ${rb.length ? "" : "disabled"}>${mine.length ? "Mudar o meu voto" : "Votar"}</button></div></form>
+    <div class="btns"><button class="btn pri" ${rb.length && !isClosed(open) ? "" : "disabled"}>${mine.length ? "Mudar o meu voto" : "Votar"}</button>${isClosed(open) ? `<span class="muted" style="align-self:center">As urnas já fecharam.</span>` : ""}</div></form>
     <p class="who">${voters.length ? `Já votaram (${voters.length}): ${voters.map(esc).join(", ")}` : "Ainda ninguém votou."}</p></div>`;
   h += `<div class="panel"><h2>Resultados ao vivo</h2>${tally.length ? barsHTML(tally, leaders.length === 1 ? [leaders[0].id] : []) : `<p class="muted">Sem livros.</p>`}
     <form class="form" id="closeForm" style="margin-top:16px"><label style="max-width:420px">Livro escolhido<select id="f_w">${tally.map((b) => `<option value="${b.id}" ${leaders[0]?.id === b.id ? "selected" : ""}>${esc(b.title)} (${b.n})</option>`).join("")}</select></label>
     ${leaders.length > 1 ? `<p class="muted">Há um empate. Escolham o livro antes de fechar.</p>` : ""}
     <div class="btns"><button class="btn pri" ${rb.length ? "" : "disabled"}>Fechar votação e guardar</button></div></form></div>`;
   view.innerHTML = h + membersList();
+  $("#deadlineForm").onsubmit = async (e) => {
+    e.preventDefault();
+    await act(() => rpc("set_round_deadline", { rid: open.id, closes: fromLocalInput($("#f_c2").value) }), "Hora de fecho guardada");
+  };
   $("#addBook").onsubmit = async (e) => {
     e.preventDefault();
     const t = $("#f_t").value.trim(), a = $("#f_a").value.trim();
@@ -357,13 +481,19 @@ function openBook(id) {
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
     <div class="dh">${cv ? `<img src="${esc(cv)}" alt="Capa de ${esc(b.title)}">` : ""}<div>
       <span class="lbl">${b.status === "lido" ? "Lido" : b.status === "livre" ? "Escolha livre" : "Nomeado"} · ${MESES[b.month - 1]} ${b.year}</span>
-      <h2>${esc(b.title)}</h2><div class="au" style="font-style:italic;color:var(--mut)">${esc(b.author)}</div></div></div>
+      <h2>${esc(b.title)}</h2><div class="au" style="font-style:italic;color:var(--mut)">${esc(b.author)}</div>
+      ${b.original_title && b.original_title !== b.title ? `<div class="muted" style="font-style:italic">${esc(b.original_title)}</div>` : ""}
+      ${b.genre || b.pages ? `<div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${b.genre ? `<span class="chip">${esc(b.genre)}</span>` : ""}${b.pages ? `<span class="chip">${esc(b.pages)}</span>` : ""}</div>` : ""}</div></div>
     <div class="db">
       <div class="kpis">
         <div><span>Nota do clube</span><b class="big">${sc ? "★ " + num(sc.v, 2) : "—"}</b>${sc?.n ? `<span>${sc.n} pontuaç${sc.n === 1 ? "ão" : "ões"}</span>` : ""}</div>
         <div><span>Goodreads</span><b class="big">${b.goodreads ? "★ " + num(b.goodreads, 2) : "—"}</b><a href="${esc(goodreadsLink(b))}" target="_blank" rel="noopener" style="font-size:12.5px">ver no Goodreads ↗</a></div>
         <div><span>Votos</span><b class="big">${b.votes ?? "—"}</b></div>
       </div>
+      ${b.summary ? `<div><span class="lbl">Resumo</span>${esc(b.summary)}</div>` : ""}
+      ${b.readers ? `<div><span class="lbl">O que dizem os leitores</span>${esc(b.readers)}</div>` : ""}
+      ${b.why ? `<div><span class="lbl">Porquê ler</span>${esc(b.why)}</div>` : ""}
+      <div class="shops"><a href="${esc(buyPT(b))}" target="_blank" rel="noopener">${shopName(buyPT(b), "Loja")} (PT)</a><a href="${esc(buyEN(b))}" target="_blank" rel="noopener">${shopName(buyEN(b), "Loja")} (EN)</a></div>
       ${b.proposed_by ? `<div><span class="lbl">Proposta de</span>${esc(b.proposed_by)}</div>` : ""}
       ${b.notes ? `<div><span class="lbl">Notas</span>${esc(b.notes)}</div>` : ""}
       ${list.length ? `<div><span class="lbl">Pontuações</span><div class="scores">${list.map((s) => `<div><span>${esc(s.member)}</span><b>${num(s.score)}</b></div>`).join("")}</div></div>` : ""}
@@ -381,7 +511,7 @@ function editBook(id) {
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
     <div class="db"><h2 style="margin:6px 0 0;font:700 22px Georgia,serif">${id ? "Editar livro" : "Novo livro"}</h2>
     <form class="form" id="editForm">
-      ${f("title", "Título", "text", "required")}${f("author", "Autor")}
+      ${f("title", "Título", "text", "required")}${f("author", "Autor")}${f("original_title", "Título original")}
       <div class="two">
         <label>Mês<select id="e_month">${MESES.map((m, i) => `<option value="${i + 1}" ${b.month === i + 1 ? "selected" : ""}>${m}</option>`).join("")}</select></label>
         ${f("year", "Ano", "number", 'min="2000" max="2100" required')}
@@ -391,6 +521,11 @@ function editBook(id) {
         ${f("club_score", "Nota do clube (sem pontuações)", "number", 'min="0" max="5" step="0.01"')}
         ${f("goodreads", "Nota Goodreads", "number", 'min="0" max="5" step="0.01"')}
       </div>
+      <div class="two">${f("genre", "Género")}${f("pages", "Páginas")}</div>
+      <label>Resumo<textarea id="e_summary">${esc(b.summary ?? "")}</textarea></label>
+      <label>O que dizem os leitores<textarea id="e_readers">${esc(b.readers ?? "")}</textarea></label>
+      <label>Porquê ler<textarea id="e_why">${esc(b.why ?? "")}</textarea></label>
+      <div class="two">${f("buy_pt", "Link loja PT", "url", 'placeholder="https://www.bertrand.pt/…"')}${f("buy_en", "Link loja EN", "url", 'placeholder="https://www.waterstones.com/…"')}</div>
       ${f("goodreads_url", "Link Goodreads", "url", 'placeholder="https://www.goodreads.com/book/show/…"')}
       ${f("cover_url", "Link da capa (opcional)", "url", 'placeholder="https://…"')}
       <label>Notas<textarea id="e_notes">${esc(b.notes ?? "")}</textarea></label>
@@ -403,7 +538,8 @@ function editBook(id) {
     const n = (k) => v(k) === "" ? null : Number(v(k));
     const payload = { id: id || null, title: v("title"), author: v("author"), month: n("month"), year: n("year"), status: v("status"),
       proposed_by: v("proposed_by"), votes: n("votes"), club_score: n("club_score"), goodreads: n("goodreads"),
-      goodreads_url: v("goodreads_url"), cover_url: v("cover_url"), notes: v("notes") };
+      goodreads_url: v("goodreads_url"), cover_url: v("cover_url"), notes: v("notes"),
+      original_title: v("original_title"), genre: v("genre"), pages: v("pages"), summary: v("summary"), readers: v("readers"), why: v("why"), buy_pt: v("buy_pt"), buy_en: v("buy_en") };
     const nid = await act(() => rpc("save_book", { b: payload }), "Guardado");
     if (nid != null) openBook(Number(nid));
   };
@@ -483,11 +619,12 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-close]")) { dlg.close(); return; }
   const ed = e.target.closest("[data-edit]"); if (ed) { editBook(Number(ed.dataset.edit)); return; }
   const sc = e.target.closest("[data-score]"); if (sc) { scoreBook(Number(sc.dataset.score)); return; }
+  const rd = e.target.closest("[data-round]"); if (rd) { openRoundList(Number(rd.dataset.round)); return; }
   const mo = e.target.closest("[data-month]");
   if (mo) { const k = Number(mo.dataset.month); const bs = monthBooks(Math.floor(k / 100), k % 100); const w = bs.find((b) => b.status === "lido") || bs[0]; if (w) openBook(w.id); }
 });
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { if (dlg.open) dlg.close(); render(); window.scrollTo(0, 0); });
 
 (async () => {
   try {

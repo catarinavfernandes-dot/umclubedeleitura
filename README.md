@@ -9,6 +9,7 @@ Site do clube: livros lidos mês a mês, livros nomeados que não ganharam, vota
 1. **Supabase**: no projeto, abre o *SQL Editor* e corre, por esta ordem:
    - `supabase/schema.sql`
    - `supabase/seed.sql` (os livros importados da folha antiga)
+   - `supabase/migracao-01.sql` (hora de fecho das urnas e fichas dos livros)
    - `select set_club_code('o-vosso-codigo');` com o código que querem usar
 2. **config.js**: põe o *Project URL* e a *publishable/anon key* (Project Settings → API). A chave pode ser pública: ler é livre, escrever exige o código do clube.
 3. **GitHub Pages**: em Settings → Pages, escolhe *Deploy from a branch*, ramo `main`, pasta `/ (root)`. O repositório tem de ser público no plano gratuito do GitHub.

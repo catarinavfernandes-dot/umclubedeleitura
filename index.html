@@ -6,22 +6,24 @@
 <title>Clube de Leitura</title>
 <meta name="description" content="Os livros que o clube leu, os que foram nomeados e as votações de cada mês.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="top">
   <div class="wrap">
     <h1><a href="#/">Clube de Leitura</a></h1>
     <p class="sub" id="resumo">Os livros que lemos, os que ficaram pelo caminho e as votações de cada mês.</p>
-    <nav id="nav">
-      <a href="#/" data-v="lidos">Lidos</a>
-      <a href="#/nomeados" data-v="nomeados">Nomeados</a>
-      <a href="#/votacoes" data-v="votacoes">Votações</a>
-      <a href="#/reuniao" data-v="reuniao">Reunião <span class="live" id="liveDot" hidden></span></a>
-      <button type="button" id="lockBtn" class="lock" aria-label="Código do clube">🔒</button>
-    </nav>
   </div>
 </header>
+<div class="navbar">
+  <nav id="nav" class="wrap">
+    <a href="#/" data-v="lidos">Lidos</a>
+    <a href="#/nomeados" data-v="nomeados">Nomeados</a>
+    <a href="#/votacoes" data-v="votacoes">Votações</a>
+    <a href="#/reuniao" data-v="reuniao">Reunião <span class="live" id="liveDot" hidden></span></a>
+    <button type="button" id="lockBtn" class="lock" aria-label="Código do clube">🔒</button>
+  </nav>
+</div>
 
 <main class="wrap" id="view" aria-live="polite"><p class="muted">A carregar…</p></main>
 
@@ -32,7 +34,7 @@
 <dialog id="dlg"><div id="dlgBody"></div></dialog>
 <div id="toast" role="status"></div>
 
-<script src="config.js"></script>
-<script type="module" src="app.js"></script>
+<script src="config.js?v=3"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

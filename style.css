@@ -11,7 +11,9 @@ a{color:inherit}
 .sans{font-family:system-ui,sans-serif}
 
 /* topo */
-.top{padding:32px 0 0;border-bottom:1px solid var(--line);background:var(--bg)}
+.top{padding:32px 0 0;background:var(--bg)}
+.navbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.navbar nav{padding-top:4px}
 .top h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0 0 6px;letter-spacing:-.5px}
 .top h1 a{text-decoration:none}
 .sub{margin:0 0 16px;color:var(--mut);font:15px/1.5 system-ui,sans-serif;max-width:62ch}
@@ -124,3 +126,27 @@ dialog::backdrop{background:rgba(20,15,10,.55)}
 
 .foot{padding:40px 20px 48px;color:var(--mut);font:13px system-ui,sans-serif}
 .empty{padding:30px;text-align:center;color:var(--mut);font-family:system-ui,sans-serif}
+
+/* próximos meses */
+.card.future{border-style:dashed;text-decoration:none}
+.cv.fut{background:repeating-linear-gradient(135deg,var(--acc2),var(--acc2) 10px,var(--card) 10px,var(--card) 20px);color:var(--acc)}
+.cv.fut.delib{background:linear-gradient(155deg,#8a3b2a,#3d1218);color:#fff}
+.cv .q{font:700 54px Georgia,serif;opacity:.8}
+.row.col{flex-direction:column;gap:2px}
+.cd{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:700}
+.cands{margin:4px 0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.cv.fut .mo{color:#fff}
+.shops{display:flex;gap:8px;flex-wrap:wrap}
+.shops a{flex:1;min-width:120px;text-align:center;text-decoration:none;color:var(--ink);border:1px solid var(--ink);border-radius:8px;padding:8px 10px;font-weight:600;font-size:13.5px}
+.shops a:hover{background:var(--ink);color:var(--bg)}
+
+/* barra dos lidos */
+.viewtg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.viewtg button{font:600 13.5px system-ui,sans-serif;padding:8px 12px;border:0;background:var(--card);color:var(--mut);cursor:pointer}
+.viewtg button.on{background:var(--ink);color:var(--bg)}
+.li.book{grid-template-columns:90px 1fr auto}
+.li.book .mo2{font:12.5px system-ui,sans-serif;color:var(--mut);padding-top:3px}
+.li.book .r{display:flex;gap:14px;align-items:baseline}
+@media (max-width:560px){.li.book{grid-template-columns:1fr auto}.li.book .mo2{grid-column:1/-1}}
+.tools select{flex:1 1 140px}
+@media (max-width:560px){nav a{padding:10px 8px;font-size:14px}.lock{padding:4px 8px}}
