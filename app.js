@@ -253,7 +253,7 @@ function vLidos() {
     <select id="f_lprop" aria-label="Proposta de">${opt("", "Todas as propostas", fL.prop)}${props.map((p) => opt(p, p, fL.prop)).join("")}</select>
     <select id="f_lnota" aria-label="Nota do clube">${opt("", "Com e sem nota", fL.nota)}${opt("com", "Com nota do clube", fL.nota)}${opt("sem", "Sem nota do clube", fL.nota)}</select>
     <select id="f_lord" aria-label="Ordenar">${[["data", "Mais recentes"], ["clube", "Nota do clube"], ["goodreads", "Nota Goodreads"], ["votos", "Mais votados"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fL.ord)).join("")}</select>
-    <span class="viewtg" role="group" aria-label="Vista"><button type="button" data-vista="galeria" class="${fL.vista === "galeria" ? "on" : ""}" aria-pressed="${fL.vista === "galeria"}">Galeria</button><button type="button" data-vista="lista" class="${fL.vista === "lista" ? "on" : ""}" aria-pressed="${fL.vista === "lista"}">Lista</button></span>
+    <span class="viewtg" role="group" aria-label="Vista"><button type="button" data-vista="galeria" class="${fL.vista === "galeria" ? "on" : ""}" aria-pressed="${fL.vista === "galeria"}">Galeria</button><button type="button" data-vista="lista" class="${fL.vista === "lista" ? "on" : ""}" aria-pressed="${fL.vista === "lista"}">Lista</button></span>${grouped ? `<button type="button" class="alltg" id="allYears"></button>` : ""}
   </div>
   ${filtered ? `<p class="muted">${lidos.length} de ${todos.length} livros.</p>` : ""}`;
   const block = (bs, fs = []) => fL.vista === "lista"
@@ -268,10 +268,12 @@ function vLidos() {
       const fy = fut.filter((u) => u.year === y);
       const sc = ys.map(clubScore).filter(Boolean);
       const avg = sc.length ? sc.reduce((a, s) => a + s.v, 0) / sc.length : null;
-      h += `<h2 class="year">${y} <small>${ys.length ? `${ys.length} livro${ys.length === 1 ? "" : "s"}` : "a decidir"}${avg ? ` · média do clube ★ ${num(avg)}${sc.length < ys.length ? ` (${sc.length} com nota)` : ""}` : ""}</small></h2>`;
+      const isOpen = yOpen(y, years);
+      h += `<details class="yr" data-year="${y}" ${isOpen ? "open" : ""}><summary class="year"><span class="chev" aria-hidden="true"></span>${y} <small>${ys.length ? `${ys.length} livro${ys.length === 1 ? "" : "s"}` : "a decidir"}${avg ? ` · média do clube ★ ${num(avg)}${sc.length < ys.length ? ` (${sc.length} com nota)` : ""}` : ""}</small></summary>`;
       h += block(ys, fy);
       const livres = filtered ? [] : S.books.filter((b) => b.year === y && b.status === "livre");
       if (livres.length) h += `<p class="muted" style="margin-top:12px">Em ${MESES[livres[0].month - 1]} de ${y} cada uma escolheu a sua leitura (${livres.length} livros). <a href="#/votacoes">Ver na lista de votações</a>.</p>`;
+      h += `</details>`;
     }
   }
   view.innerHTML = h;
@@ -283,6 +285,24 @@ function vLidos() {
   $("#f_lord").onchange = (e) => { fL.ord = e.target.value; vLidos(); };
   view.querySelectorAll("[data-vista]").forEach((bt) => bt.onclick = () => { fL.vista = bt.dataset.vista; localStorage.setItem("clube_vista", fL.vista); vLidos(); });
   view.querySelectorAll("[data-cover]").forEach((el) => io.observe(el));
+  const yrs = [...view.querySelectorAll("details.yr")];
+  const allBt = $("#allYears");
+  const syncAll = () => { if (allBt) allBt.textContent = yrs.some((d) => !d.open) ? "Expandir todos os anos" : "Colapsar todos os anos"; };
+  const saveY = () => { if (!filteredNow()) { yrs.forEach((d) => { yState[d.dataset.year] = d.open; }); localStorage.setItem("clube_anos", JSON.stringify(yState)); } };
+  yrs.forEach((d) => d.addEventListener("toggle", syncAll));
+  yrs.forEach((d) => d.querySelector("summary").addEventListener("click", () => setTimeout(saveY, 0)));
+  if (allBt) allBt.onclick = () => { const open = yrs.some((d) => !d.open); yrs.forEach((d) => { d.open = open; }); setTimeout(saveY, 0); };
+  syncAll();
+}
+
+// anos abertos/fechados na página Lidos (guardado no browser)
+let yState = {};
+try { yState = JSON.parse(localStorage.getItem("clube_anos") || "{}"); } catch { yState = {}; }
+const filteredNow = () => !!(fL.ano || fL.q || fL.prop || fL.nota);
+function yOpen(y, years) {
+  if (filteredNow()) return true;
+  if (y in yState) return yState[y];
+  return years.indexOf(y) < 3; // por defeito: os anos mais recentes abertos
 }
 
 function rowHTML(b) {
