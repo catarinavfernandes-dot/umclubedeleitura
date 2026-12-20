@@ -177,7 +177,7 @@ function upcoming() {
 function futureCardHTML(u) {
   const label = MESES[u.month - 1];
   if (!u.round) return `<a class="card future" href="#/reuniao">
-    <div class="cv fut"><span class="mo">${label}</span><div class="q">?</div></div>
+    <div class="cv fut"><span class="mo">${label}</span><img class="masc" src="mascote.png" alt="A mascote do clube de olhos vendados"><span class="nts">nothing to see yet</span></div>
     <div class="cb"><h3>Por decidir</h3><div class="au">${label[0].toUpperCase() + label.slice(1)} de ${u.year}</div>
     <div class="row"><span>Ainda sem livro. Toca para ir à votação.</span></div></div></a>`;
   const r = u.round, n = S.books.filter((b) => b.round_id === r.id).length;
