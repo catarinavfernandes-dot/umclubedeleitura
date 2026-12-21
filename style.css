@@ -202,3 +202,7 @@ img.zoomable{cursor:zoom-in}
 .li.nom .meta{grid-column:2/-1}
 .dthumb{width:96px;flex:none;align-self:flex-start}
 .dthumb img{width:96px;height:auto;border-radius:3px;box-shadow:0 6px 16px rgba(0,0,0,.3);display:block}
+.now{display:inline-block;font:700 11px "Source Sans 3",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--acc);color:#1a1a1a;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.cv .now{position:absolute;top:10px;right:12px;z-index:1}
+.card.reading{border-color:var(--acc)}
+.li.book .mo2 .now{margin-top:4px;font-size:10px}

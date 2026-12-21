@@ -135,7 +135,7 @@ function paintCover(el, b) {
   const img = new Image();
   img.alt = "Capa de " + b.title;
   if (el.classList.contains("dthumb")) { img.className = "zoomable"; img.title = "Ver capa maior"; img.tabIndex = 0; }
-  img.onload = () => { if (img.naturalWidth > 2) el.classList.add("has-img"), el.replaceChildren(...[...el.children].filter((c) => c.classList.contains("mo")), img); };
+  img.onload = () => { if (img.naturalWidth > 2) el.classList.add("has-img"), el.replaceChildren(...[...el.children].filter((c) => c.classList.contains("mo") || c.classList.contains("now")), img); };
   img.src = u;
 }
 const io = new IntersectionObserver((ents) => {
@@ -339,7 +339,7 @@ function yOpen(y, years) {
 function rowHTML(b) {
   const sc = clubScore(b);
   return `<button class="li book" type="button" data-open="${b.id}">
-    <span class="mo2">${MESES[b.month - 1]} ${b.year}</span>
+    <span class="mo2">${MESES[b.month - 1]} ${b.year}${b.id === readingNow() ? `<br>${NOW_BADGE}` : ""}</span>
     <span><b>${esc(b.title)}</b> <span class="au">· ${esc(b.author)}</span></span>
     <span class="r">${sc ? `<span><b class="sc">★ ${num(sc.v)}</b> clube</span>` : `<span>—</span>`}${b.goodreads ? `<span><b class="sc">★ ${num(b.goodreads, 2)}</b> GR</span>` : ""}${b.votes ? `<span>${b.votes} voto${b.votes === 1 ? "" : "s"}</span>` : ""}</span>
     <span class="meta">${b.genre ? `<span class="chip">${esc(b.genre)}</span>` : ""}${b.proposed_by ? `<span class="chip">proposta de ${esc(b.proposed_by)}</span>` : ""}</span></button>`;
@@ -351,10 +351,15 @@ function futureRowHTML(u) {
     <span class="r">${r.closes_at ? (isClosed(r) ? "urnas fechadas" : `<span class="cd" data-cd="${esc(r.closes_at)}">${remaining(r.closes_at)}</span>`) : "a decorrer"}</span></button>`;
 }
 
+// o livro lido mais recente é o que o clube está a ler agora
+function readingNow() {
+  return S.books.filter((b) => b.status === "lido").sort((a, b) => b.year - a.year || b.month - a.month || b.id - a.id)[0]?.id;
+}
+const NOW_BADGE = `<span class="now">A ler agora</span>`;
 function cardHTML(b) {
   const sc = clubScore(b);
-  return `<button class="card" data-open="${b.id}" type="button">
-    ${coverHTML(b, MESES[b.month - 1])}
+  return `<button class="card${b.id === readingNow() ? " reading" : ""}" data-open="${b.id}" type="button">
+    ${coverHTML(b, MESES[b.month - 1]).replace("</div></div>", b.id === readingNow() ? `</div>${NOW_BADGE}</div>` : "</div></div>")}
     <div class="cb"><h3>${esc(b.title)}</h3><div class="au">${esc(b.author)}</div>
       <div class="row">
         ${sc ? `<span><span class="sc">★ ${num(sc.v)}</span> clube</span>` : `<span>sem nota do clube</span>`}
@@ -573,7 +578,7 @@ function openBook(id) {
   const cv = coverFor(b);
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
     <div class="dh">${cv ? `<img src="${esc(cv)}" alt="Capa de ${esc(b.title)}" class="zoomable" title="Ver capa maior" tabindex="0">` : `<span class="dthumb" data-cover="${b.id}"></span>`}<div>
-      <span class="lbl">${b.status === "lido" ? "Lido" : b.status === "livre" ? "Escolha livre" : "Nomeado"} · ${MESES[b.month - 1]} ${b.year}</span>
+      <span class="lbl">${b.id === readingNow() ? "A ler agora" : b.status === "lido" ? "Lido" : b.status === "livre" ? "Escolha livre" : "Nomeado"} · ${MESES[b.month - 1]} ${b.year}</span>
       <h2>${esc(b.title)}</h2><div class="au" style="font-style:italic;color:var(--mut)">${esc(b.author)}</div>
       ${b.original_title && b.original_title !== b.title ? `<div class="muted" style="font-style:italic">${esc(b.original_title)}</div>` : ""}
       ${b.genre || b.pages ? `<div class="meta" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${b.genre ? `<span class="chip">${esc(b.genre)}</span>` : ""}${b.pages ? `<span class="chip">${esc(b.pages)}</span>` : ""}</div>` : ""}</div></div>
