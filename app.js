@@ -85,6 +85,7 @@ function clubScore(b) {
   return b.club_score != null ? { v: Number(b.club_score), n: 0 } : null;
 }
 const monthBooks = (y, m) => S.books.filter((b) => b.year === y && b.month === m);
+const pagesN = (b) => { const m = String(b.pages || "").replace(/[.\s](?=\d{3})/g, "").match(/\d+/); return m ? Number(m[0]) : null; };
 const ord = (a, b) => b.year - a.year || b.month - a.month;
 function timesNominated(b) {
   const k = norm(b.title);
@@ -396,6 +397,7 @@ function vNomeados() {
   if (fN.ord === "votos") ls.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || ord(a, b));
   else if (fN.ord === "vezes") ls.sort((a, b) => timesNominated(b) - timesNominated(a) || ord(a, b));
   else if (fN.ord === "antigos") ls.sort((a, b) => ord(b, a));
+  else if (fN.ord === "paginas") ls.sort((a, b) => (pagesN(a) ?? 1e9) - (pagesN(b) ?? 1e9) || a.title.localeCompare(b.title, "pt"));
   else if (fN.ord === "titulo") ls.sort((a, b) => a.title.localeCompare(b.title, "pt"));
   else ls.sort(ord);
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`;
@@ -406,7 +408,7 @@ function vNomeados() {
       <button type="button" class="popbtn ico${nAct ? " act" : ""}" data-pop="nfiltros" aria-expanded="${popOpen === "nfiltros"}" aria-label="Filtrar e ordenar" title="Filtrar e ordenar">${ICO.filtro}${nAct ? `<span class="badge">${nAct}</span>` : ""}</button>
       <div class="pop" id="pop_nfiltros" ${popOpen === "nfiltros" ? "" : "hidden"}>
         <label>Ano<select id="f_ano">${opt("", "Todos os anos", fN.ano)}${anos.map((a) => opt(a, a, fN.ano)).join("")}</select></label>
-        <label>Ordenar por<select id="f_ord">${[["votos", "Mais votados"], ["vezes", "Mais vezes nomeados"], ["data", "Data: mais recentes"], ["antigos", "Data: mais antigos"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fN.ord)).join("")}</select></label>
+        <label>Ordenar por<select id="f_ord">${[["votos", "Mais votados"], ["vezes", "Mais vezes nomeados"], ["data", "Data: mais recentes"], ["antigos", "Data: mais antigos"], ["paginas", "Número de páginas"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fN.ord)).join("")}</select></label>
         ${nAct ? `<button type="button" class="linkbtn" id="f_nclear">Limpar filtros</button>` : ""}
       </div>
     </div></div>
@@ -419,6 +421,7 @@ function vNomeados() {
       <span><b>${esc(b.title)}</b> <span class="au">· ${esc(b.author)}</span></span>
       <span class="r">${b.goodreads ? `<span><b class="sc">★ ${num(b.goodreads, 2)}</b> GR</span>` : ""}<span>${b.votes != null ? `<b class="sc">${b.votes}</b> voto${b.votes === 1 ? "" : "s"}` : "sem registo"}</span></span>
       <span class="meta"><span class="chip">${MESES[b.month - 1]} ${b.year}</span>
+        ${b.pages ? `<span class="chip">${esc(b.pages)}</span>` : ""}
         ${b.proposed_by ? `<span class="chip">proposta de ${esc(b.proposed_by)}</span>` : ""}
         ${t > 1 ? `<span class="chip acc">nomeado ${t}×</span>` : ""}
         ${wasRead(b) ? `<span class="chip">lido noutro mês</span>` : ""}</span></button>`;
@@ -452,8 +455,10 @@ function vVotacoes() {
     const win = bs.filter((b) => b.status === "lido");
     const hasVotes = bs.some((b) => b.votes != null);
     const tot = bs.reduce((s, b) => s + (b.votes || 0), 0);
+    // leitura obrigatória ou um livro só: não houve votação
+    const semVoto = bs.length === 1 || /obrigat/i.test(prop);
     h += `<section class="month"><h3>${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} ${y}</h3>
-      <p class="muted">${prop ? "Proposta de " + esc(prop) + " · " : ""}${bs.length} livro${bs.length === 1 ? "" : "s"}${hasVotes ? ` · ${tot} voto${tot === 1 ? "" : "s"}` : " · sem registo de votos"}</p>`;
+      <p class="muted">${prop ? (/obrigat/i.test(prop) ? esc(prop[0].toUpperCase() + prop.slice(1)) : "Proposta de " + esc(prop)) + " · " : ""}${bs.length} livro${bs.length === 1 ? "" : "s"}${hasVotes ? ` · ${tot} voto${tot === 1 ? "" : "s"}` : semVoto ? "" : " · sem registo de votos"}</p>`;
     if (hasVotes) h += barsHTML(bs.map((b) => ({ ...b, n: b.votes || 0 })).sort((a, b) => b.n - a.n), win.map((b) => b.id));
     else h += `<div class="bars">` + bs.sort((a, b) => (b.status === "lido") - (a.status === "lido")).map((b) => `<div class="bar ${b.status === "lido" ? "win" : ""}" style="grid-template-columns:1fr"><a class="lb" href="#" data-open="${b.id}">${b.status === "lido" ? "★ " : ""}<span class="bt">${esc(b.title)}</span>${b.author ? ` <span class="ba">· ${esc(b.author)}</span>` : ""}</a></div>`).join("") + `</div>`;
     h += `</section>`;
