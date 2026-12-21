@@ -263,8 +263,10 @@ function vLidos() {
   const fut = grouped && !filtered ? upcoming() : [];
   const nAct = [fL.ano, fL.prop, fL.nota].filter(Boolean).length + (fL.ord !== "data" ? 1 : 0);
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`;
+  const pri = todos.length ? todos.reduce((a, b) => (b.year * 12 + b.month < a.year * 12 + a.month ? b : a)) : null;
+  const desde = pri ? `${MESES[pri.month - 1]} ${pri.year}` : "";
   let h = `<div class="stats">
-    <div class="stat"><b>${todos.length}</b><span>livros lidos</span></div>
+    <div class="stat"><b>${todos.length}</b><span>livros lidos${desde ? ` desde ${desde}` : ""}</span></div>
     <div class="stat"><b>${S.books.filter((b) => b.status === "nomeado").length}</b><span>livros nomeados que não ganharam</span></div>
     ${best ? `<div class="stat click" data-open="${best[0].id}" role="button" tabindex="0" title="Abrir ${esc(best[0].title)}"><b>★ ${num(best[1].v)}</b><span>melhor nota do clube: ${esc(best[0].title)}</span><span class="note">entre os ${scored.length} livros com nota registada (de ${todos.length} lidos)</span></div>` : ""}
   </div>

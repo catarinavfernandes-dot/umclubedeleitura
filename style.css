@@ -14,12 +14,13 @@ a{color:inherit}
 .top .wrap{display:flex;align-items:center;gap:18px}
 .top .logo{width:84px;height:84px;border-radius:50%;background:#fff;object-fit:cover;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
 .top .sub{color:var(--headmut);max-width:none;text-wrap:balance}
-@media (max-width:560px){.top .logo{width:60px;height:60px}}
+@media (max-width:560px){.top .logo{width:60px;height:60px}.top .est{display:block;margin:6px 0 0}}
 .navbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .navbar nav{padding-top:6px;align-items:center}
 nav a{margin-top:auto}
 .top h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:0 0 6px;letter-spacing:-.5px}
 .top h1 a{text-decoration:none}
+.top .est{font:600 12px/1 "Source Sans 3",system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--headmut);vertical-align:middle;margin-left:8px;white-space:nowrap}
 .sub{margin:0;color:var(--mut);font:15px/1.5 "Source Sans 3",system-ui,sans-serif;max-width:62ch}
 nav{display:flex;gap:4px;align-items:flex-end;overflow-x:auto;font-family:"Source Sans 3",system-ui,sans-serif}
 nav a{padding:10px 14px;text-decoration:none;color:var(--mut);font-weight:600;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
