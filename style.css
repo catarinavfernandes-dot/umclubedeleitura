@@ -13,7 +13,7 @@ a{color:inherit}
 .top{padding:28px 0 24px;background:var(--head);color:var(--headink)}
 .top .wrap{display:flex;align-items:center;gap:18px}
 .top .logo{width:84px;height:84px;border-radius:50%;background:#fff;object-fit:cover;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
-.top .sub{color:var(--headmut)}
+.top .sub{color:var(--headmut);max-width:none;text-wrap:balance}
 @media (max-width:560px){.top .logo{width:60px;height:60px}}
 .navbar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 .navbar nav{padding-top:6px;align-items:center}
