@@ -210,3 +210,21 @@ img.zoomable{cursor:zoom-in}
 .cv .now{position:absolute;top:10px;right:12px;z-index:1}
 .card.reading{border-color:var(--acc)}
 .li.book .mo2 .now{margin-top:4px;font-size:10px}
+
+/* topo de Lidos: livro atual e próximo encontro */
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0 0}
+.hero+.stats{margin-top:12px}
+.hcard{display:flex;gap:14px;align-items:center;padding:14px 16px}
+.hcard>div{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+.hcard .th.big{width:56px;height:84px;flex:none;border-radius:3px;overflow:hidden}
+.hcard .th.big img{width:100%;height:100%;object-fit:cover}
+.hcard .ht{font-size:20px;line-height:1.2}
+.hcard .ha{font-style:italic;font-family:"Source Serif 4",Georgia,serif;font-size:14px}
+.hcard .hl{font:700 11.5px "Source Sans 3",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+.hcard .cal{width:56px;height:64px;flex:none;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;overflow:hidden;background:var(--bg)}
+.hcard .cal small{display:block;width:100%;text-align:center;background:var(--acc);color:#1a1a1a;font:700 11px/18px "Source Sans 3",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em}
+.hcard .cal b{font-size:24px;line-height:44px;color:var(--mut)}
+.btn.sm{padding:5px 10px;font-size:12.5px;margin-top:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:640px){.hero{grid-template-columns:1fr}}
+.hcard span.now{color:#1a1a1a;font:700 11px "Source Sans 3",system-ui,sans-serif}

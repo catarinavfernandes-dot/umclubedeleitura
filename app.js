@@ -273,7 +273,23 @@ function vLidos() {
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`;
   const pri = todos.length ? todos.reduce((a, b) => (b.year * 12 + b.month < a.year * 12 + a.month ? b : a)) : null;
   const desde = pri ? `${MESES[pri.month - 1]} ${pri.year}` : "";
-  let h = `<div class="stats">
+  const cur = S.books.find((x) => x.id === readingNow());
+  let h = "";
+  if (cur) {
+    const nm = new Date(cur.year, cur.month, 1); // mês a seguir ao livro que estamos a ler
+    const c = CORES[cur.id % CORES.length];
+    h += `<div class="hero">
+      <div class="stat hcard click" data-open="${cur.id}" role="button" tabindex="0">
+        <span class="th big" data-cover="${cur.id}" style="background:linear-gradient(155deg,${c[0]},${c[1]})"></span>
+        <div><span class="now">A ler agora</span><b class="ht">${esc(cur.title)}</b><span class="ha">${esc(cur.author)}</span></div>
+      </div>
+      <div class="stat hcard">
+        <span class="cal" aria-hidden="true"><small>${MESES[nm.getMonth()].slice(0, 3)}</small><b>?</b></span>
+        <div><span class="hl">Próximo encontro</span><b class="ht">${MESES[nm.getMonth()][0].toUpperCase() + MESES[nm.getMonth()].slice(1)} ${nm.getFullYear()}</b><span class="ha">Data a definir</span>
+        <button class="btn sm" type="button" disabled title="Fica disponível quando houver data">Adicionar ao calendário</button></div>
+      </div></div>`;
+  }
+  h += `<div class="stats">
     <div class="stat"><b>${todos.length}</b><span>livros lidos${desde ? ` desde ${desde}` : ""}</span></div>
     <div class="stat"><b>${S.books.filter((b) => b.status === "nomeado").length}</b><span>livros nomeados que não ganharam</span></div>
     ${best ? `<div class="stat click" data-open="${best[0].id}" role="button" tabindex="0" title="Abrir ${esc(best[0].title)}"><b>★ ${num(best[1].v)}</b><span>melhor nota do clube: ${esc(best[0].title)}</span><span class="note">entre os ${scored.length} livros com nota registada (de ${todos.length} lidos)</span></div>` : ""}
