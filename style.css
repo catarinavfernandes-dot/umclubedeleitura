@@ -189,3 +189,6 @@ img.zoomable{cursor:zoom-in}
 .popbtn{height:auto;min-height:38px}
 .stat.click{cursor:pointer}
 .stat.click:hover{border-color:var(--mut)}
+.li.soc{cursor:default;align-items:center}
+.li.soc:hover{background:none}
+.tg{display:flex;gap:6px;align-items:center;cursor:pointer}

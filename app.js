@@ -222,7 +222,8 @@ function render() {
   $("#lockBtn").classList.toggle("on", codeOk);
   $("#lockBtn").textContent = codeOk ? "🔓" : "🔒";
   const keep = document.activeElement?.id;
-  ({ lidos: vLidos, nomeados: vNomeados, votacoes: vVotacoes, reuniao: vReuniao }[r] || vLidos)();
+  $("#navSocias").hidden = !isAdmin;
+  ({ lidos: vLidos, nomeados: vNomeados, votacoes: vVotacoes, reuniao: vReuniao, socias: vSocias }[r] || vLidos)();
   view.querySelectorAll("[data-cover]").forEach((el) => io.observe(el));
   if (keep && document.getElementById(keep) && keep.startsWith("f_")) document.getElementById(keep).focus();
 }
@@ -529,6 +530,31 @@ async function delRound(r) {
   if (!confirm(`Apagar a votação de ${MESES[r.month - 1]} ${r.year}? Apaga também os ${n} livro${n === 1 ? "" : "s"} e os votos desta votação${won ? `, incluindo "${won.title}" da lista de lidos` : ""}. Não dá para desfazer.`)) return;
   await act(() => rpc("delete_round", { rid: r.id }), "Votação apagada");
   picks = new Set();
+}
+/* ---------------- sócias (só administração) ---------------- */
+function vSocias() {
+  if (!isAdmin) {
+    view.innerHTML = `<div class="panel"><h2>Sócias</h2><p class="muted">Esta página é só para a administração. Toca no cadeado e escreve o código de administração.</p></div>`;
+    return;
+  }
+  const notas = (n) => S.scores.filter((s) => s.member === n).length;
+  const votos = (n) => S.votes.filter((v) => v.voter === n).length;
+  const ms = [...S.members].sort((a, b) => (b.active - a.active) || a.name.localeCompare(b.name, "pt"));
+  const ativas = ms.filter((m) => m.active).length;
+  view.innerHTML = `<div class="panel"><h2>Sócias</h2>
+    <p class="muted">${ativas} ativa${ativas === 1 ? "" : "s"} de ${ms.length}. Só as ativas aparecem na lista para votar.</p>
+    <div class="list">${ms.map((m) => `<div class="li soc"><span><b>${esc(m.name)}</b> <span class="au">· ${notas(m.name)} nota${notas(m.name) === 1 ? "" : "s"}${votos(m.name) ? ` · votou na votação aberta` : ""}</span></span>
+      <label class="r tg"><input type="checkbox" data-ativa="${esc(m.name)}" ${m.active ? "checked" : ""}> ativa</label></div>`).join("")}</div>
+    <form class="form" id="newMember" style="margin-top:16px;max-width:420px"><label>Nova sócia<input id="f_nm" required placeholder="Nome como aparece no clube"></label>
+    <div class="btns"><button class="btn pri">Juntar</button></div></form></div>`;
+  view.querySelectorAll("[data-ativa]").forEach((c) => c.onchange = () => act(() => rpc("save_member", { who: c.dataset.ativa, is_active: c.checked }), c.checked ? "Sócia ativa" : "Sócia inativa"));
+  $("#newMember").onsubmit = async (e) => {
+    e.preventDefault();
+    const n = $("#f_nm").value.trim();
+    if (!n) return;
+    if (S.members.some((m) => m.name.toLowerCase() === n.toLowerCase())) return toast("Já existe uma sócia com esse nome");
+    await act(() => rpc("save_member", { who: n, is_active: true }), "Sócia juntada");
+  };
 }
 const membersList = () => `<datalist id="membros">${S.members.map((m) => `<option>${esc(m.name)}</option>`).join("")}</datalist>`;
 
