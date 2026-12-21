@@ -240,7 +240,9 @@ let fL = { q: "", ano: "", prop: "", nota: "", ord: "data", vista: localStorage.
 function vLidos() {
   const todos = S.books.filter((b) => b.status === "lido").sort(ord);
   const scored = todos.map((b) => [b, clubScore(b)]).filter((x) => x[1]);
-  const best = [...scored].sort((a, b) => b[1].v - a[1].v)[0];
+  // empate na nota mostrada (1 casa decimal): ganha o livro com mais pontuações
+  const r1 = (s) => Math.round(s.v * 10);
+  const best = [...scored].sort((a, b) => r1(b[1]) - r1(a[1]) || b[1].n - a[1].n || b[1].v - a[1].v)[0];
   const anos = [...new Set(todos.map((b) => b.year))];
   const props = [...new Set(todos.map((b) => b.proposed_by).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt"));
   let lidos = todos;
@@ -262,7 +264,7 @@ function vLidos() {
   let h = `<div class="stats">
     <div class="stat"><b>${todos.length}</b><span>livros lidos</span></div>
     <div class="stat"><b>${S.books.filter((b) => b.status === "nomeado").length}</b><span>livros nomeados que não ganharam</span></div>
-    ${best ? `<div class="stat" title="Só ${scored.length} dos ${todos.length} livros lidos têm nota do clube registada."><b>★ ${num(best[1].v)}</b><span>melhor nota do clube: ${esc(best[0].title)}</span><span class="note">entre os ${scored.length} livros com nota registada (de ${todos.length} lidos)</span></div>` : ""}
+    ${best ? `<div class="stat click" data-open="${best[0].id}" role="button" tabindex="0" title="Abrir ${esc(best[0].title)}"><b>★ ${num(best[1].v)}</b><span>melhor nota do clube: ${esc(best[0].title)}</span><span class="note">entre os ${scored.length} livros com nota registada (de ${todos.length} lidos)</span></div>` : ""}
   </div>
   <div class="tools">
     <input type="search" id="f_lq" placeholder="Procurar título, autor, género ou quem propôs" value="${esc(fL.q)}" aria-label="Procurar">
@@ -293,7 +295,7 @@ function vLidos() {
       const sc = ys.map(clubScore).filter(Boolean);
       const avg = sc.length ? sc.reduce((a, s) => a + s.v, 0) / sc.length : null;
       const isOpen = yOpen(y, years);
-      h += `<details class="yr" data-year="${y}" ${isOpen ? "open" : ""}><summary class="year"><span class="chev" aria-hidden="true"></span>${y} <small>${ys.length ? `${ys.length} livro${ys.length === 1 ? "" : "s"}` : "a decidir"}${avg ? ` · média do clube ★ ${num(avg)}${sc.length < ys.length ? ` (${sc.length} com nota)` : ""}` : ""}</small></summary>`;
+      h += `<details class="yr" data-year="${y}" ${isOpen ? "open" : ""}><summary class="year"><span class="chev" aria-hidden="true"></span>${y} <small>${ys.length ? `${ys.length} livro${ys.length === 1 ? "" : "s"}` : "brevemente"}${avg ? ` · média do clube ★ ${num(avg)}${sc.length < ys.length ? ` (${sc.length} com nota)` : ""}` : ""}</small></summary>`;
       h += block(ys, fy);
       const livres = filtered ? [] : S.books.filter((b) => b.year === y && b.status === "livre");
       if (livres.length) h += `<p class="muted" style="margin-top:12px">Em ${MESES[livres[0].month - 1]} de ${y} cada uma escolheu a sua leitura (${livres.length} livros). <a href="#/votacoes">Ver na lista de votações</a>.</p>`;
@@ -717,3 +719,6 @@ window.addEventListener("hashchange", () => { if (dlg.open) dlg.close(); render(
   }
 })();
 $("#ano").textContent = new Date().getFullYear();
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".stat.click")) { e.preventDefault(); openBook(Number(e.target.dataset.open)); }
+});
