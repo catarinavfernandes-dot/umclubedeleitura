@@ -134,6 +134,7 @@ function paintCover(el, b) {
   if (!u || !el.isConnected) return;
   const img = new Image();
   img.alt = "Capa de " + b.title;
+  if (el.classList.contains("dthumb")) { img.className = "zoomable"; img.title = "Ver capa maior"; img.tabIndex = 0; }
   img.onload = () => { if (img.naturalWidth > 2) el.classList.add("has-img"), el.replaceChildren(...[...el.children].filter((c) => c.classList.contains("mo")), img); };
   img.src = u;
 }
@@ -382,15 +383,18 @@ function vNomeados() {
     <p class="muted">${ls.length} livros nomeados que não foram escolhidos. Os que voltam a aparecer podem ser boas apostas para a próxima votação.</p>`;
   h += ls.length ? `<div class="list">` + ls.map((b) => {
     const t = timesNominated(b);
-    return `<button class="li" type="button" data-open="${b.id}">
+    const c = CORES[b.id % CORES.length];
+    return `<button class="li nom" type="button" data-open="${b.id}">
+      <span class="th" data-cover="${b.id}" style="background:linear-gradient(155deg,${c[0]},${c[1]})"></span>
       <span><b>${esc(b.title)}</b> <span class="au">· ${esc(b.author)}</span></span>
-      <span class="r">${b.votes != null ? `<b class="sc">${b.votes}</b> voto${b.votes === 1 ? "" : "s"}` : "sem registo"}</span>
+      <span class="r">${b.goodreads ? `<span><b class="sc">★ ${num(b.goodreads, 2)}</b> GR</span>` : ""}<span>${b.votes != null ? `<b class="sc">${b.votes}</b> voto${b.votes === 1 ? "" : "s"}` : "sem registo"}</span></span>
       <span class="meta"><span class="chip">${MESES[b.month - 1]} ${b.year}</span>
         ${b.proposed_by ? `<span class="chip">proposta de ${esc(b.proposed_by)}</span>` : ""}
         ${t > 1 ? `<span class="chip acc">nomeado ${t}×</span>` : ""}
         ${wasRead(b) ? `<span class="chip">lido noutro mês</span>` : ""}</span></button>`;
   }).join("") + `</div>` : `<p class="empty">Nenhum livro encontrado.</p>`;
   view.innerHTML = h;
+  view.querySelectorAll("[data-cover]").forEach((el) => io.observe(el));
   $("#f_q").oninput = (e) => { fN.q = e.target.value; vNomeados(); const i = $("#f_q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
   $("#f_ano").onchange = (e) => { fN.ano = e.target.value; vNomeados(); };
   $("#f_ord").onchange = (e) => { fN.ord = e.target.value; vNomeados(); };
@@ -400,7 +404,7 @@ function barsHTML(list, winnerIds) {
   const max = Math.max(1, ...list.map((b) => b.n));
   return `<div class="bars">` + list.map((b) => `
     <div class="bar ${winnerIds.includes(b.id) ? "win" : ""}">
-      <span class="lb" title="${esc(b.title)} · ${esc(b.author)}">${winnerIds.includes(b.id) ? "★ " : ""}${esc(b.title)}</span>
+      <a class="lb" href="#" data-open="${b.id}" title="${esc(b.title)} · ${esc(b.author)}">${winnerIds.includes(b.id) ? "★ " : ""}<span class="bt">${esc(b.title)}</span>${b.author ? ` <span class="ba">· ${esc(b.author)}</span>` : ""}</a>
       <span class="tr" role="img" aria-label="${b.n} votos"><span class="fl" style="width:${(b.n / max) * 100}%"></span></span>
       <span class="n">${b.n}</span></div>`).join("") + `</div>`;
 }
@@ -414,11 +418,12 @@ function vVotacoes() {
     const prop = [...new Set(bs.map((b) => b.proposed_by).filter(Boolean))].join(", ");
     const win = bs.filter((b) => b.status === "lido");
     const hasVotes = bs.some((b) => b.votes != null);
+    const tot = bs.reduce((s, b) => s + (b.votes || 0), 0);
     h += `<section class="month"><h3>${MESES[m - 1][0].toUpperCase() + MESES[m - 1].slice(1)} ${y}</h3>
-      <p class="muted">${prop ? "Proposta de " + esc(prop) + " · " : ""}${bs.length} livro${bs.length === 1 ? "" : "s"}${hasVotes ? "" : " · sem registo de votos"}</p>`;
+      <p class="muted">${prop ? "Proposta de " + esc(prop) + " · " : ""}${bs.length} livro${bs.length === 1 ? "" : "s"}${hasVotes ? ` · ${tot} voto${tot === 1 ? "" : "s"}` : " · sem registo de votos"}</p>`;
     if (hasVotes) h += barsHTML(bs.map((b) => ({ ...b, n: b.votes || 0 })).sort((a, b) => b.n - a.n), win.map((b) => b.id));
-    else h += `<div class="bars">` + bs.sort((a, b) => (b.status === "lido") - (a.status === "lido")).map((b) => `<div class="bar ${b.status === "lido" ? "win" : ""}" style="grid-template-columns:1fr"><span class="lb">${b.status === "lido" ? "★ " : ""}${esc(b.title)} <span class="muted">· ${esc(b.author)}</span></span></div>`).join("") + `</div>`;
-    h += `<div class="btns" style="margin-top:10px">${bs.map((b) => "").join("")}<button class="btn" type="button" data-month="${k}" style="padding:6px 12px;font-size:13px">Ver livros</button></div></section>`;
+    else h += `<div class="bars">` + bs.sort((a, b) => (b.status === "lido") - (a.status === "lido")).map((b) => `<div class="bar ${b.status === "lido" ? "win" : ""}" style="grid-template-columns:1fr"><a class="lb" href="#" data-open="${b.id}">${b.status === "lido" ? "★ " : ""}<span class="bt">${esc(b.title)}</span>${b.author ? ` <span class="ba">· ${esc(b.author)}</span>` : ""}</a></div>`).join("") + `</div>`;
+    h += `</section>`;
   }
   view.innerHTML = h;
 }
@@ -567,7 +572,7 @@ function openBook(id) {
   const others = monthBooks(b.year, b.month).filter((x) => x.id !== b.id);
   const cv = coverFor(b);
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
-    <div class="dh">${cv ? `<img src="${esc(cv)}" alt="Capa de ${esc(b.title)}" class="zoomable" title="Ver capa maior" tabindex="0">` : ""}<div>
+    <div class="dh">${cv ? `<img src="${esc(cv)}" alt="Capa de ${esc(b.title)}" class="zoomable" title="Ver capa maior" tabindex="0">` : `<span class="dthumb" data-cover="${b.id}"></span>`}<div>
       <span class="lbl">${b.status === "lido" ? "Lido" : b.status === "livre" ? "Escolha livre" : "Nomeado"} · ${MESES[b.month - 1]} ${b.year}</span>
       <h2>${esc(b.title)}</h2><div class="au" style="font-style:italic;color:var(--mut)">${esc(b.author)}</div>
       ${b.original_title && b.original_title !== b.title ? `<div class="muted" style="font-style:italic">${esc(b.original_title)}</div>` : ""}
@@ -590,6 +595,7 @@ function openBook(id) {
                : db ? `<p class="muted">Para editar ou pontuar, toca no 🔒 e escreve o código do clube.</p>` : ""}
     </div>`;
   if (!dlg.open) dlg.showModal();
+  const dt = dlgBody.querySelector(".dthumb"); if (dt) { if (coverFor(b)) paintCover(dt, b); else wantCover(b, dt); }
   dlg.scrollTop = 0;
 }
 

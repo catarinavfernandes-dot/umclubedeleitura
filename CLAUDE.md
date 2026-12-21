@@ -41,14 +41,17 @@ Live: https://catarinavfernandes-dot.github.io/umclubedeleitura/
 
 ## Design decisions
 
-- Font: Source Serif 4 (Google Fonts); system sans for small UI text.
-- The site is always dark (`#121212`). Only the header band behind the logo and title is navy `#123a73`. Accents come from the club logo: red `#ff5b4d`/`#d6352b`, sky `#4a86d6`.
+- Fonts: Source Serif 4 for titles and body, Source Sans 3 for small UI text (both Google Fonts).
+- The site is always dark (`#121212`). Only the header band behind the logo and title is navy `#123a73`. The accent is the orange of the mascot's hair, `#f88c22`. Bars use sky blue `#4a7cc4`.
 - Covers sit on a muted backdrop (`--coverbg`). Every card has the same cover height, with or without an image.
 - The navigation bar is sticky. `scrollbar-gutter: stable` stops the header from shifting between pages.
 - On Lidos: search plus two icon buttons (filter popover; list/gallery toggle). Years can be collapsed, and that state is saved in localStorage.
 - Future months show a placeholder card with `mascote.png` (the blindfolded mascot) and "nothing to see yet". A round that is being voted on shows "Em deliberação" with a countdown.
 - In the book detail, clicking the cover opens a zoomed view that closes on ×, Esc or a click anywhere, and the detail stays open.
 - The footer year is set from the current date.
+- Votações: every book name is a link that opens its detail, with the author shown, and the month header shows "N livros · M votos".
+- Nomeados: each row has a small cover thumbnail and the Goodreads rating.
+- Sócias: an admin-only page (nav link hidden without the admin code) to see members and mark them as active or inactive.
 
 ## Open questions
 
