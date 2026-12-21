@@ -91,8 +91,15 @@ function timesNominated(b) {
   return S.books.filter((x) => norm(x.title) === k).length;
 }
 const wasRead = (b) => S.books.some((x) => x.status === "lido" && norm(x.title) === norm(b.title));
-const buyPT = (b) => safeUrl(b.buy_pt) || "https://www.bertrand.pt/pesquisa/" + encodeURIComponent(b.title + " " + (b.author || ""));
-const buyEN = (b) => safeUrl(b.buy_en) || "https://www.waterstones.com/books/search/term/" + encodeURIComponent((b.original_title || b.title) + " " + (b.author || ""));
+// pesquisa nas lojas: sem pontuação (a Wook não encontra nada com vírgulas) e com "+" nos espaços (a Bertrand recusa "%20")
+const shopQ = (t, a) => encodeURIComponent(`${t} ${a || ""}`.replace(/[^\p{L}\p{N}\s'-]/gu, " ").replace(/\s+/g, " ").trim()).replace(/%20/g, "+");
+const shops = (b) => {
+  const pt = safeUrl(b.buy_pt), en = safeUrl(b.buy_en);
+  const out = [[pt || "https://www.wook.pt/pesquisa?keyword=" + shopQ(b.title, b.author), "PT"]];
+  if (!pt || !/bertrand/.test(pt)) out.push(["https://www.bertrand.pt/pesquisa/" + shopQ(b.title, b.author), "PT"]);
+  out.push([en || "https://www.waterstones.com/books/search/term/" + shopQ(b.original_title || b.title, b.author), "EN"]);
+  return out;
+};
 const shopName = (u, d) => /bertrand/.test(u) ? "Bertrand" : /wook/.test(u) ? "Wook" : /continente/.test(u) ? "Continente" : /fnac/.test(u) ? "Fnac" : /waterstones/.test(u) ? "Waterstones" : /amazon/.test(u) ? "Amazon" : d;
 const goodreadsLink = (b) => safeUrl(b.goodreads_url) || "https://www.goodreads.com/search?q=" + encodeURIComponent(b.title + " " + (b.author || ""));
 
@@ -611,11 +618,11 @@ function openBook(id, fromId) {
       ${b.summary ? `<div><span class="lbl">Resumo</span>${esc(b.summary)}</div>` : ""}
       ${b.readers ? `<div><span class="lbl">O que dizem os leitores</span>${esc(b.readers)}</div>` : ""}
       ${b.why ? `<div><span class="lbl">Porquê ler</span>${esc(b.why)}</div>` : ""}
-      <div class="shops"><a href="${esc(buyPT(b))}" target="_blank" rel="noopener">${shopName(buyPT(b), "Loja")} (PT)</a><a href="${esc(buyEN(b))}" target="_blank" rel="noopener">${shopName(buyEN(b), "Loja")} (EN)</a></div>
       ${b.proposed_by ? `<div><span class="lbl">Proposta de</span>${esc(b.proposed_by)}</div>` : ""}
       ${b.notes ? `<div><span class="lbl">Notas</span>${esc(b.notes)}</div>` : ""}
       ${list.length ? `<div><span class="lbl">Pontuações</span><div class="scores">${list.map((s) => `<div><span>${esc(s.member)}</span><b>${num(s.score)}</b></div>`).join("")}</div></div>` : ""}
       ${others.length ? `<div><span class="lbl">Nesse mês também foram nomeados</span>${others.map((o) => `<div>${o.status === "lido" ? `<span class="star" title="Escolhido">★</span> ` : ""}<a href="#" data-open="${o.id}">${esc(o.title)}</a> <span class="muted">· ${esc(o.author)}${o.votes != null ? ` · ${o.votes} voto${o.votes === 1 ? "" : "s"}` : ""}</span></div>`).join("")}</div>` : ""}
+      <div><span class="lbl">Comprar</span><div class="shops">${shops(b).map(([u, l]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${shopName(u, "Loja")} (${l})</a>`).join("")}</div></div>
       ${codeOk && (isAdmin || b.status !== "nomeado") ? `<div class="btns">${isAdmin ? `<button class="btn pri" type="button" data-edit="${b.id}">Editar</button>` : ""}${b.status !== "nomeado" ? `<button class="btn ${isAdmin ? "" : "pri"}" type="button" data-score="${b.id}">Pontuar</button>` : ""}</div>`
                : db ? `<p class="muted">Para editar ou pontuar, toca no 🔒 e escreve o código do clube.</p>` : ""}
     </div>`;
@@ -644,7 +651,7 @@ function editBook(id) {
       <label>Resumo<textarea id="e_summary">${esc(b.summary ?? "")}</textarea></label>
       <label>O que dizem os leitores<textarea id="e_readers">${esc(b.readers ?? "")}</textarea></label>
       <label>Porquê ler<textarea id="e_why">${esc(b.why ?? "")}</textarea></label>
-      <div class="two">${f("buy_pt", "Link loja PT", "url", 'placeholder="https://www.bertrand.pt/…"')}${f("buy_en", "Link loja EN", "url", 'placeholder="https://www.waterstones.com/…"')}</div>
+      <div class="two">${f("buy_pt", "Link loja PT", "url", 'placeholder="https://www.wook.pt/…"')}${f("buy_en", "Link loja EN", "url", 'placeholder="https://www.waterstones.com/…"')}</div>
       ${f("goodreads_url", "Link Goodreads", "url", 'placeholder="https://www.goodreads.com/book/show/…"')}
       ${f("cover_url", "Link da capa (opcional)", "url", 'placeholder="https://…"')}
       <label>Notas<textarea id="e_notes">${esc(b.notes ?? "")}</textarea></label>
