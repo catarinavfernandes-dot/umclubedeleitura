@@ -257,6 +257,7 @@ function vLidos() {
   if (fL.ord === "clube") lidos = [...lidos].sort((a, b) => sv(b) - sv(a) || ord(a, b));
   else if (fL.ord === "goodreads") lidos = [...lidos].sort((a, b) => (b.goodreads ?? -1) - (a.goodreads ?? -1) || ord(a, b));
   else if (fL.ord === "votos") lidos = [...lidos].sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || ord(a, b));
+  else if (fL.ord === "antigos") lidos = [...lidos].sort((a, b) => ord(b, a) || a.id - b.id);
   else if (fL.ord === "titulo") lidos = [...lidos].sort((a, b) => a.title.localeCompare(b.title, "pt"));
   const filtered = fL.q || fL.ano || fL.prop || fL.nota;
   const grouped = fL.ord === "data";
@@ -278,7 +279,7 @@ function vLidos() {
         <label>Ano<select id="f_lano">${opt("", "Todos os anos", fL.ano)}${anos.map((a) => opt(a, a, fL.ano)).join("")}</select></label>
         <label>Proposta de<select id="f_lprop">${opt("", "Todas as propostas", fL.prop)}${props.map((p) => opt(p, p, fL.prop)).join("")}</select></label>
         <label>Nota do clube<select id="f_lnota">${opt("", "Com e sem nota", fL.nota)}${opt("com", "Com nota do clube", fL.nota)}${opt("sem", "Sem nota do clube", fL.nota)}</select></label>
-        <label>Ordenar por<select id="f_lord">${[["data", "Mais recentes"], ["clube", "Nota do clube"], ["goodreads", "Nota Goodreads"], ["votos", "Mais votados"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fL.ord)).join("")}</select></label>
+        <label>Ordenar por<select id="f_lord">${[["data", "Data: mais recentes"], ["antigos", "Data: mais antigos"], ["clube", "Nota do clube"], ["goodreads", "Nota Goodreads"], ["votos", "Mais votados"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fL.ord)).join("")}</select></label>
         ${grouped ? `<button type="button" class="alltg" id="allYears"></button>` : ""}
         ${nAct ? `<button type="button" class="linkbtn" id="f_clear">Limpar filtros</button>` : ""}
       </div>
@@ -379,6 +380,7 @@ function vNomeados() {
   if (fN.q) { const q = norm(fN.q); ls = ls.filter((b) => norm(b.title + " " + b.author + " " + b.proposed_by).includes(q)); }
   if (fN.ord === "votos") ls.sort((a, b) => (b.votes ?? -1) - (a.votes ?? -1) || ord(a, b));
   else if (fN.ord === "vezes") ls.sort((a, b) => timesNominated(b) - timesNominated(a) || ord(a, b));
+  else if (fN.ord === "antigos") ls.sort((a, b) => ord(b, a));
   else if (fN.ord === "titulo") ls.sort((a, b) => a.title.localeCompare(b.title, "pt"));
   else ls.sort(ord);
   const opt = (v, t, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`;
@@ -389,7 +391,7 @@ function vNomeados() {
       <button type="button" class="popbtn ico${nAct ? " act" : ""}" data-pop="nfiltros" aria-expanded="${popOpen === "nfiltros"}" aria-label="Filtrar e ordenar" title="Filtrar e ordenar">${ICO.filtro}${nAct ? `<span class="badge">${nAct}</span>` : ""}</button>
       <div class="pop" id="pop_nfiltros" ${popOpen === "nfiltros" ? "" : "hidden"}>
         <label>Ano<select id="f_ano">${opt("", "Todos os anos", fN.ano)}${anos.map((a) => opt(a, a, fN.ano)).join("")}</select></label>
-        <label>Ordenar por<select id="f_ord">${[["votos", "Mais votados"], ["vezes", "Mais vezes nomeados"], ["data", "Mais recentes"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fN.ord)).join("")}</select></label>
+        <label>Ordenar por<select id="f_ord">${[["votos", "Mais votados"], ["vezes", "Mais vezes nomeados"], ["data", "Data: mais recentes"], ["antigos", "Data: mais antigos"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fN.ord)).join("")}</select></label>
         ${nAct ? `<button type="button" class="linkbtn" id="f_nclear">Limpar filtros</button>` : ""}
       </div>
     </div></div>
