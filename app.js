@@ -583,14 +583,21 @@ const membersList = () => `<datalist id="membros">${S.members.map((m) => `<optio
 
 /* ---------------- detalhe e edição ---------------- */
 const dlg = $("#dlg"), dlgBody = $("#dlgBody");
-function openBook(id) {
+// livros abertos a partir da ficha de outro livro, para o botão Voltar
+let bookHist = [];
+function openBook(id, fromId) {
   const b = S.books.find((x) => x.id === id);
   if (!b) return;
+  if (fromId === "voltar") { /* já saiu do histórico */ }
+  else if (fromId == null) bookHist = [];
+  else if (fromId !== id) bookHist.push(fromId);
+  const prev = S.books.find((x) => x.id === bookHist[bookHist.length - 1]);
   const sc = clubScore(b), list = scoresOf(b.id).sort((a, c) => a.member.localeCompare(c.member, "pt"));
-  const others = monthBooks(b.year, b.month).filter((x) => x.id !== b.id);
+  const others = monthBooks(b.year, b.month).filter((x) => x.id !== b.id).sort((x, y) => (y.status === "lido") - (x.status === "lido"));
   const cv = coverFor(b);
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button>
-    <div class="dh">${cv ? `<img src="${esc(cv)}" alt="Capa de ${esc(b.title)}" class="zoomable" title="Ver capa maior" tabindex="0">` : `<span class="dthumb" data-cover="${b.id}"></span>`}<div>
+    ${prev ? `<button class="back" type="button" data-back>‹ Voltar a ${esc(prev.title)}</button>` : ""}
+    <div class="dh" data-book="${b.id}">${cv ? `<img src="${esc(cv)}" alt="Capa de ${esc(b.title)}" class="zoomable" title="Ver capa maior" tabindex="0">` : `<span class="dthumb" data-cover="${b.id}"></span>`}<div>
       <span class="lbl">${b.id === readingNow() ? "A ler agora" : b.status === "lido" ? "Lido" : b.status === "livre" ? "Escolha livre" : "Nomeado"} · ${MESES[b.month - 1]} ${b.year}</span>
       <h2>${esc(b.title)}</h2><div class="au" style="font-style:italic;color:var(--mut)">${esc(b.author)}</div>
       ${b.original_title && b.original_title !== b.title ? `<div class="muted" style="font-style:italic">${esc(b.original_title)}</div>` : ""}
@@ -608,7 +615,7 @@ function openBook(id) {
       ${b.proposed_by ? `<div><span class="lbl">Proposta de</span>${esc(b.proposed_by)}</div>` : ""}
       ${b.notes ? `<div><span class="lbl">Notas</span>${esc(b.notes)}</div>` : ""}
       ${list.length ? `<div><span class="lbl">Pontuações</span><div class="scores">${list.map((s) => `<div><span>${esc(s.member)}</span><b>${num(s.score)}</b></div>`).join("")}</div></div>` : ""}
-      ${others.length ? `<div><span class="lbl">Nesse mês também foram nomeados</span>${others.map((o) => `<div><a href="#" data-open="${o.id}">${esc(o.title)}</a> <span class="muted">· ${esc(o.author)}${o.votes != null ? ` · ${o.votes} voto${o.votes === 1 ? "" : "s"}` : ""}${o.status === "lido" ? " · lido" : ""}</span></div>`).join("")}</div>` : ""}
+      ${others.length ? `<div><span class="lbl">Nesse mês também foram nomeados</span>${others.map((o) => `<div>${o.status === "lido" ? `<span class="star" title="Escolhido">★</span> ` : ""}<a href="#" data-open="${o.id}">${esc(o.title)}</a> <span class="muted">· ${esc(o.author)}${o.votes != null ? ` · ${o.votes} voto${o.votes === 1 ? "" : "s"}` : ""}</span></div>`).join("")}</div>` : ""}
       ${codeOk && (isAdmin || b.status !== "nomeado") ? `<div class="btns">${isAdmin ? `<button class="btn pri" type="button" data-edit="${b.id}">Editar</button>` : ""}${b.status !== "nomeado" ? `<button class="btn ${isAdmin ? "" : "pri"}" type="button" data-score="${b.id}">Pontuar</button>` : ""}</div>`
                : db ? `<p class="muted">Para editar ou pontuar, toca no 🔒 e escreve o código do clube.</p>` : ""}
     </div>`;
@@ -728,7 +735,8 @@ async function act(fn, ok) {
 
 document.addEventListener("click", (e) => {
   const o = e.target.closest("[data-open]");
-  if (o) { e.preventDefault(); openBook(Number(o.dataset.open)); return; }
+  if (o) { e.preventDefault(); const cur = dlg.open && o.closest("#dlg") ? dlgBody.querySelector("[data-book]") : null; openBook(Number(o.dataset.open), cur ? Number(cur.dataset.book) : undefined); return; }
+  if (e.target.closest("[data-back]")) { openBook(bookHist.pop(), "voltar"); return; }
   if (e.target.closest("[data-close]")) { dlg.close(); return; }
   const ed = e.target.closest("[data-edit]"); if (ed) { editBook(Number(ed.dataset.edit)); return; }
   const sc = e.target.closest("[data-score]"); if (sc) { scoreBook(Number(sc.dataset.score)); return; }

@@ -119,6 +119,9 @@ dialog::backdrop{background:rgba(20,15,10,.55)}
 .dh h2{margin:0;font-size:24px;line-height:1.15}
 .db{padding:14px 20px 20px;display:flex;flex-direction:column;gap:12px;font-family:"Source Sans 3",system-ui,sans-serif;font-size:14.5px}
 .lbl{font-family:"Source Sans 3",system-ui,sans-serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc);font-weight:700;display:block;margin-bottom:4px}
+.back{display:inline-block;margin:14px 0 0 20px;background:none;border:0;padding:4px 0;color:var(--acc);font:600 14px "Source Sans 3",system-ui,sans-serif;cursor:pointer}
+.back:hover{text-decoration:underline}
+.star{color:var(--acc)}
 .x{position:sticky;top:0;float:right;margin:10px 10px 0 0;background:var(--card);border:1px solid var(--line);border-radius:99px;width:34px;height:34px;cursor:pointer;color:var(--ink);font-size:18px}
 .scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 14px}
 .scores div{display:flex;justify-content:space-between;border-bottom:1px dotted var(--line);padding:2px 0}
