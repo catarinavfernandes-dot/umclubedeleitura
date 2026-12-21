@@ -381,13 +381,19 @@ function vNomeados() {
   else if (fN.ord === "vezes") ls.sort((a, b) => timesNominated(b) - timesNominated(a) || ord(a, b));
   else if (fN.ord === "titulo") ls.sort((a, b) => a.title.localeCompare(b.title, "pt"));
   else ls.sort(ord);
+  const opt = (v, t, cur) => `<option value="${esc(v)}" ${String(cur) === String(v) ? "selected" : ""}>${esc(t)}</option>`;
+  const nAct = (fN.ano ? 1 : 0) + (fN.ord !== "votos" ? 1 : 0);
   let h = `<div class="tools">
     <input type="search" id="f_q" placeholder="Procurar título, autor ou quem propôs" value="${esc(fN.q)}" aria-label="Procurar">
-    <select id="f_ano" aria-label="Ano"><option value="">Todos os anos</option>${anos.map((a) => `<option ${String(a) === fN.ano ? "selected" : ""}>${a}</option>`).join("")}</select>
-    <select id="f_ord" aria-label="Ordenar">
-      ${[["votos", "Mais votados"], ["vezes", "Mais vezes nomeados"], ["data", "Mais recentes"], ["titulo", "Título"]].map(([v, t]) => `<option value="${v}" ${fN.ord === v ? "selected" : ""}>${t}</option>`).join("")}
-    </select></div>
-    <p class="muted">${ls.length} livros nomeados que não foram escolhidos. Os que voltam a aparecer podem ser boas apostas para a próxima votação.</p>`;
+    <div class="pop-wrap">
+      <button type="button" class="popbtn ico${nAct ? " act" : ""}" data-pop="nfiltros" aria-expanded="${popOpen === "nfiltros"}" aria-label="Filtrar e ordenar" title="Filtrar e ordenar">${ICO.filtro}${nAct ? `<span class="badge">${nAct}</span>` : ""}</button>
+      <div class="pop" id="pop_nfiltros" ${popOpen === "nfiltros" ? "" : "hidden"}>
+        <label>Ano<select id="f_ano">${opt("", "Todos os anos", fN.ano)}${anos.map((a) => opt(a, a, fN.ano)).join("")}</select></label>
+        <label>Ordenar por<select id="f_ord">${[["votos", "Mais votados"], ["vezes", "Mais vezes nomeados"], ["data", "Mais recentes"], ["titulo", "Título"]].map(([v, t]) => opt(v, t, fN.ord)).join("")}</select></label>
+        ${nAct ? `<button type="button" class="linkbtn" id="f_nclear">Limpar filtros</button>` : ""}
+      </div>
+    </div></div>
+    <p class="muted">${ls.length === 1 ? "1 livro nomeado que não foi escolhido" : `${ls.length} livros nomeados que não foram escolhidos`}. Os que voltam a aparecer podem ser boas apostas para a próxima votação.</p>`;
   h += ls.length ? `<div class="list">` + ls.map((b) => {
     const t = timesNominated(b);
     const c = CORES[b.id % CORES.length];
@@ -405,6 +411,9 @@ function vNomeados() {
   $("#f_q").oninput = (e) => { fN.q = e.target.value; vNomeados(); const i = $("#f_q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
   $("#f_ano").onchange = (e) => { fN.ano = e.target.value; vNomeados(); };
   $("#f_ord").onchange = (e) => { fN.ord = e.target.value; vNomeados(); };
+  if ($("#f_nclear")) $("#f_nclear").onclick = () => { fN.ano = ""; fN.ord = "votos"; vNomeados(); };
+  view.querySelectorAll("[data-pop]").forEach((bt) => bt.onclick = (e) => { e.stopPropagation(); popOpen = popOpen === bt.dataset.pop ? "" : bt.dataset.pop; view.querySelectorAll(".pop").forEach((p) => { p.hidden = p.id !== "pop_" + popOpen; }); view.querySelectorAll("[data-pop]").forEach((b) => b.setAttribute("aria-expanded", b.dataset.pop === popOpen)); });
+  view.querySelectorAll(".pop").forEach((p) => p.onclick = (e) => e.stopPropagation());
 }
 
 function barsHTML(list, winnerIds) {
