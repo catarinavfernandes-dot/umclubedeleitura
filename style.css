@@ -223,3 +223,11 @@ img.zoomable{cursor:zoom-in}
 .linkbtn.cal{font-size:13px;padding:0}
 .linkbtn:disabled{color:var(--mut);opacity:.6;cursor:not-allowed}
 @media (max-width:640px){.sc-now{flex-basis:100%}}
+.pw{position:relative;display:block}
+.pw input{width:100%;padding-right:42px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;padding:6px;display:flex}
+.eye:hover{color:var(--ink)}
+.eye svg{width:18px;height:18px}
+.rowact{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 14px}
+.rowact .acts{display:flex;gap:10px}
+.btn.sm{padding:5px 12px;font-size:13px}

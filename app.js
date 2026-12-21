@@ -241,6 +241,8 @@ const svg = (d) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" 
 const ICO = {
   filtro: svg('<path d="M3 5h18l-7 8.5V19l-4 2v-7.5z"/>'),
   lista: svg('<path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'),
+  olho: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  olhoFechado: svg('<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
   galeria: svg('<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>'),
 };
 document.addEventListener("click", () => { if (popOpen) { popOpen = ""; document.querySelectorAll(".pop").forEach((p) => { p.hidden = true; }); document.querySelectorAll("[data-pop]").forEach((b) => b.setAttribute("aria-expanded", "false")); } });
@@ -471,7 +473,7 @@ function vReuniao() {
   }
   if (!codeOk) {
     view.innerHTML = `<div class="panel"><h2>Encontro</h2><p class="muted">Para votar, escreve o código do clube.</p>
-      <form class="form" id="codeForm" style="max-width:360px"><label>Código do clube<input id="f_code" type="password" autocomplete="current-password" required></label>
+      <form class="form" id="codeForm" style="max-width:360px"><label>Código do clube<span class="pw"><input id="f_code" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye aria-label="Mostrar código" title="Mostrar durante 2 segundos">${ICO.olho}</button></span></label>
       <div class="btns"><button class="btn pri">Entrar</button></div></form></div>`;
     $("#codeForm").onsubmit = async (e) => { e.preventDefault(); await tryCode($("#f_code").value); };
     return;
@@ -491,7 +493,7 @@ function vReuniao() {
         <label>Votos por pessoa<input id="f_v" type="number" value="1" min="1" max="5"></label>
         <label>As urnas fecham (opcional)<input id="f_c" type="datetime-local"></label>
       </div><div class="btns"><button class="btn pri">Abrir votação</button></div></form>${membersList()}</div>`;
-    if (closed) h += `<div class="panel"><h2>Última votação</h2><p class="muted">${MESES[closed.month - 1]} ${closed.year}, já fechada. <button class="btn" type="button" id="reopen" style="padding:4px 10px;font-size:13px">Reabrir</button> <button class="btn dng" type="button" id="delClosed" style="padding:4px 10px;font-size:13px">Apagar</button></p>${barsHTML(S.books.filter((b) => b.round_id === closed.id).map((b) => ({ ...b, n: b.votes || 0 })).sort((a, b) => b.n - a.n), S.books.filter((b) => b.round_id === closed.id && b.status === "lido").map((b) => b.id))}</div>`;
+    if (closed) h += `<div class="panel"><h2>Última votação</h2><div class="rowact"><span class="muted">${MESES[closed.month - 1]} ${closed.year}, já fechada.</span><span class="acts"><button class="btn sm" type="button" id="reopen">Reabrir</button><button class="btn sm dng" type="button" id="delClosed">Apagar</button></span></div>${barsHTML(S.books.filter((b) => b.round_id === closed.id).map((b) => ({ ...b, n: b.votes || 0 })).sort((a, b) => b.n - a.n), S.books.filter((b) => b.round_id === closed.id && b.status === "lido").map((b) => b.id))}</div>`;
     view.innerHTML = h;
     $("#newRound").onsubmit = async (e) => {
       e.preventDefault();
@@ -728,7 +730,7 @@ $("#lockBtn").onclick = () => {
   dlgBody.innerHTML = `<button class="x" type="button" data-close aria-label="Fechar">×</button><div class="db">
     <h2 style="margin:6px 0 0;font:700 22px "Source Serif 4",Georgia,serif">Código do clube</h2>
     <p class="muted">Com o código do clube podes votar nos encontros e pontuar os livros.</p>
-    <form class="form" id="lockForm"><label>Código<input id="l_code" type="password" autocomplete="current-password" required></label>
+    <form class="form" id="lockForm"><label>Código<span class="pw"><input id="l_code" type="password" autocomplete="current-password" required><button type="button" class="eye" data-eye aria-label="Mostrar código" title="Mostrar durante 2 segundos">${ICO.olho}</button></span></label>
     <div class="btns"><button class="btn pri">Entrar</button></div></form></div>`;
   dlg.showModal();
   $("#lockForm").onsubmit = async (e) => { e.preventDefault(); if (await tryCode($("#l_code").value)) dlg.close(); };
@@ -746,6 +748,15 @@ async function act(fn, ok) {
   finally { busy = false; }
 }
 
+// mostra o código durante 2 segundos e volta a escondê-lo
+document.addEventListener("click", (e) => {
+  const bt = e.target.closest("[data-eye]"); if (!bt) return;
+  const inp = bt.parentElement.querySelector("input");
+  const hide = () => { clearTimeout(bt._t); inp.type = "password"; bt.innerHTML = ICO.olho; bt.setAttribute("aria-label", "Mostrar código"); };
+  if (inp.type === "text") { hide(); return; }
+  inp.type = "text"; bt.innerHTML = ICO.olhoFechado; bt.setAttribute("aria-label", "Esconder código");
+  bt._t = setTimeout(hide, 2000);
+});
 document.addEventListener("click", (e) => {
   const o = e.target.closest("[data-open]");
   if (o) { e.preventDefault(); const cur = dlg.open && o.closest("#dlg") ? dlgBody.querySelector("[data-book]") : null; openBook(Number(o.dataset.open), cur ? Number(cur.dataset.book) : undefined); return; }
